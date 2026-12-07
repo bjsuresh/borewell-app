@@ -1,0 +1,267 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="backHref()" text="" />
+    </ion-buttons>
+    <ion-title>{{ title() }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <form
+    id="doc-form"
+    class="page-wrap"
+    (ngSubmit)="save()"
+    [attr.aria-label]="isInvoice() ? 'Tax invoice' : 'Quotation'"
+  >
+    @if (source()) {
+    <p class="from-note">{{ source() }}</p>
+    }
+    <div class="form-layout">
+      <div class="stack">
+        <!-- 1. Customer & dates -->
+        <fieldset class="panel">
+          <legend class="panel-legend">{{ isInvoice() ? 'Bill to' : 'Quotation for' }}</legend>
+          <div class="form-grid two">
+            <ion-select
+              name="customer"
+              label="Customer"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              placeholder="Choose customer"
+              [ngModel]="m.customerId"
+              (ngModelChange)="onCustomer($event)"
+              required
+            >
+              <ion-select-option [value]="NEW_CUSTOMER">+ Add new customer</ion-select-option>
+              @for (c of customers(); track c.id) {
+              <ion-select-option [value]="c.id">{{ c.name }}{{ c.place ? ' · ' + c.place : '' }}</ion-select-option>
+              }
+            </ion-select>
+            <ion-input
+              name="gstin"
+              label="Customer GSTIN (optional)"
+              labelPlacement="stacked"
+              fill="outline"
+              maxlength="15"
+              autocapitalize="characters"
+              helperText="For business customers who claim input tax credit"
+              [ngModel]="m.gstin"
+              (ngModelChange)="onGstin($event ?? '')"
+            />
+
+            @if (m.customerId === NEW_CUSTOMER) {
+            <div class="new-customer span-all">
+              <ion-icon name="person-add-outline" aria-hidden="true" />
+              <ion-input
+                name="newName"
+                label="New customer name"
+                labelPlacement="stacked"
+                fill="outline"
+                autocomplete="name"
+                [(ngModel)]="m.newCustomerName"
+                required
+              />
+              <ion-input
+                name="newPhone"
+                label="Phone"
+                labelPlacement="stacked"
+                fill="outline"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel"
+                [(ngModel)]="m.newCustomerPhone"
+              />
+            </div>
+            }
+
+            <ion-input
+              name="date"
+              type="date"
+              [label]="isInvoice() ? 'Invoice date' : 'Quotation date'"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="m.date"
+              required
+            />
+            <ion-input
+              name="until"
+              type="date"
+              [label]="isInvoice() ? 'Due date' : 'Valid until'"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="m.until"
+            />
+
+            <ion-select
+              name="job"
+              label="Job (optional)"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              placeholder="Not linked to a job"
+              [(ngModel)]="m.jobId"
+              [disabled]="!m.customerId || m.customerId === NEW_CUSTOMER"
+            >
+              <ion-select-option value="">Not linked to a job</ion-select-option>
+              @for (j of customerJobs; track j.id) {
+              <ion-select-option [value]="j.id">{{ j.jobNo }} · {{ j.place }}</ion-select-option>
+              }
+            </ion-select>
+            @if (!isInvoice()) {
+            <ion-select
+              name="status"
+              label="Status"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              [(ngModel)]="m.status"
+            >
+              @for (s of statusOptions; track s) {
+              <ion-select-option [value]="s">{{ quoteStatus[s] }}</ion-select-option>
+              }
+            </ion-select>
+            }
+
+            <ion-toggle class="span-all" name="interState" [(ngModel)]="m.interState" justify="start">
+              Customer in another state (charge IGST instead of CGST + SGST)
+            </ion-toggle>
+            @if (!settings().company.gstin) {
+            <p class="gst-hint span-all">
+              Add your GSTIN in <a routerLink="/settings" fragment="set-company">Settings</a> and this is set from the
+              customer's GSTIN automatically.
+            </p>
+            }
+          </div>
+        </fieldset>
+
+        <!-- 2. Lines -->
+        <fieldset class="panel">
+          <legend class="panel-legend">Items &amp; services</legend>
+          <div class="grid-editor">
+            @for (l of m.lines; track $index; let i = $index) {
+            <div class="grid-row tax-row">
+              <ion-input
+                [name]="'ld' + i"
+                label="Description"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.description"
+              />
+              <ion-input
+                [name]="'lh' + i"
+                label="HSN / SAC"
+                labelPlacement="stacked"
+                fill="outline"
+                inputmode="numeric"
+                maxlength="8"
+                [(ngModel)]="l.hsn"
+              />
+              <ion-input
+                [name]="'lq' + i"
+                type="number"
+                inputmode="decimal"
+                [label]="l.unit ? 'Qty (' + l.unit + ')' : 'Qty'"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.qty"
+              />
+              <ion-input
+                [name]="'lr' + i"
+                type="number"
+                inputmode="decimal"
+                label="Rate ₹"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.rate"
+              />
+              <ion-select
+                [name]="'lg' + i"
+                label="GST %"
+                labelPlacement="stacked"
+                fill="outline"
+                interface="popover"
+                [(ngModel)]="l.gstRate"
+              >
+                @for (r of rateOptions(l); track r) {
+                <ion-select-option [value]="r">{{ r }}%</ion-select-option>
+                }
+              </ion-select>
+              <ion-button
+                fill="clear"
+                color="medium"
+                (click)="removeLine(i)"
+                [attr.aria-label]="'Remove line ' + (i + 1)"
+              >
+                <ion-icon slot="icon-only" name="close-circle-outline" />
+              </ion-button>
+              <span class="line-amount">Taxable {{ lineAmount(l) | rupee }}</span>
+            </div>
+            }
+            <ion-button class="add-line" fill="outline" size="small" (click)="addLine()">
+              <ion-icon slot="start" name="add" />
+              Add line
+            </ion-button>
+          </div>
+
+          <div class="form-grid section">
+            <ion-textarea
+              name="notes"
+              label="Notes (printed on the document)"
+              labelPlacement="stacked"
+              fill="outline"
+              [autoGrow]="true"
+              [(ngModel)]="m.notes"
+            />
+          </div>
+        </fieldset>
+      </div>
+
+      <!-- Live totals (sticky on desktop) -->
+      <aside class="form-side">
+        <section class="panel summary" aria-labelledby="sum-title">
+          <h2 id="sum-title">GST summary</h2>
+          <dl class="kv">
+            <dt>Taxable value</dt>
+            <dd>{{ totals.taxable | rupee }}</dd>
+            @if (m.interState) {
+            <dt>IGST</dt>
+            <dd>{{ totals.igst | rupee }}</dd>
+            } @else {
+            <dt>CGST</dt>
+            <dd>{{ totals.cgst | rupee }}</dd>
+            <dt>SGST</dt>
+            <dd>{{ totals.sgst | rupee }}</dd>
+            } @if (totals.roundOff) {
+            <dt>Round off</dt>
+            <dd>{{ totals.roundOff | rupee }}</dd>
+            }
+            <dt class="total">Total</dt>
+            <dd class="total">{{ totals.total | rupee }}</dd>
+          </dl>
+          @if (totals.byRate.length) {
+          <dl class="kv rates" aria-label="Tax by rate">
+            @for (r of totals.byRate; track r.gstRate) {
+            <dt>{{ r.gstRate }}% on {{ r.taxable | rupee }}</dt>
+            <dd>{{ r.tax | rupee }}</dd>
+            }
+          </dl>
+          }
+        </section>
+      </aside>
+    </div>
+  </form>
+</ion-content>
+
+<ion-footer class="bt-footer">
+  <div class="form-footer">
+    <div>
+      <div class="total-label">{{ isInvoice() ? 'Invoice total' : 'Quotation total' }}</div>
+      <div class="total-value">{{ totals.total | rupee }}</div>
+    </div>
+    <ion-button type="submit" form="doc-form" color="secondary" size="large">
+      {{ editing() ? 'Save changes' : isInvoice() ? 'Save invoice' : 'Save quotation' }}
+    </ion-button>
+  </div>
+</ion-footer>

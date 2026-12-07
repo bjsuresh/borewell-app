@@ -1,0 +1,179 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/fuel" text="" />
+    </ion-buttons>
+    <ion-title>{{ editing() ? 'Edit diesel entry' : 'Add diesel' }}</ion-title>
+    @if (editing() && !editing()!.billId) {
+    <ion-buttons slot="end">
+      <ion-button color="danger" (click)="remove()" aria-label="Delete diesel entry">
+        <ion-icon slot="icon-only" name="trash-outline" />
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (notFound()) {
+  <app-empty-state icon="water-outline" title="Entry not found" message="It may have been deleted.">
+    <ion-button routerLink="/fuel">Back to fuel</ion-button>
+  </app-empty-state>
+  } @else if (editing()?.billId) {
+  <div class="page-wrap narrow">
+    <section class="panel bill-note">
+      <ion-icon name="information-circle-outline" aria-hidden="true" />
+      <div>
+        <p>
+          This is agent diesel given for <strong>{{ billNo(editing()!) }}</strong>. Its litres and rate are set on that
+          bill, so the bill total and this entry always agree. Change it there.
+        </p>
+        <ion-button [routerLink]="['/bills', editing()!.billId]">
+          <ion-icon slot="start" name="receipt-outline" />
+          Open {{ billNo(editing()!) }}
+        </ion-button>
+      </div>
+    </section>
+  </div>
+  } @else {
+  <form id="fuel-form" class="page-wrap narrow" (ngSubmit)="save()" aria-label="Diesel entry">
+    <section class="panel">
+      <div class="form-grid two">
+        <div class="span-all">
+          <span class="field-label" id="src-label">Whose diesel?</span>
+          <ion-segment class="source" name="source" [(ngModel)]="m.source" aria-labelledby="src-label">
+            <ion-segment-button value="company">Company</ion-segment-button>
+            <ion-segment-button value="agent">Agent</ion-segment-button>
+          </ion-segment>
+        </div>
+
+        <ion-input
+          name="date"
+          type="date"
+          label="Date"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="m.date"
+          required
+        />
+        <ion-select
+          name="vehicle"
+          label="Vehicle"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [(ngModel)]="m.vehicleId"
+          required
+        >
+          @for (v of vehicles(); track v.id) {
+          <ion-select-option [value]="v.id">{{ v.name }} · {{ v.regNo }}</ion-select-option>
+          }
+        </ion-select>
+
+        @if (m.source === 'company') {
+        <ion-select
+          name="vendor"
+          label="Bunk (vendor)"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          placeholder="Choose bunk"
+          [(ngModel)]="m.vendorId"
+        >
+          <ion-select-option value="">Not recorded</ion-select-option>
+          @for (v of vendors(); track v.id) {
+          <ion-select-option [value]="v.id">{{ v.name }}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select
+          name="paidFrom"
+          label="Paid from"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [helperText]="m.paidFromAccountId ? 'Also written to the cash book as a Diesel expense' : 'Added to what you owe the bunk'"
+          [(ngModel)]="m.paidFromAccountId"
+        >
+          <ion-select-option [value]="ON_CREDIT">On credit (pay later)</ion-select-option>
+          @for (a of accounts(); track a.id) {
+          <ion-select-option [value]="a.id">{{ a.name }}</ion-select-option>
+          }
+        </ion-select>
+        } @else {
+        <ion-select
+          name="agent"
+          label="Agent"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          placeholder="Choose agent"
+          helperText="Diesel not tied to a bill; credited to the agent's account"
+          class="span-all"
+          [(ngModel)]="m.agentId"
+          required
+        >
+          @for (a of agents(); track a.id) {
+          <ion-select-option [value]="a.id">{{ a.name }}</ion-select-option>
+          }
+        </ion-select>
+        }
+
+        <ion-input
+          name="litres"
+          type="number"
+          inputmode="decimal"
+          min="0"
+          label="Litres"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="m.litres"
+          required
+        />
+        <ion-input
+          name="rate"
+          type="number"
+          inputmode="decimal"
+          min="0"
+          label="Rate ₹ / litre"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="m.rate"
+          required
+        />
+        <ion-input
+          name="meter"
+          type="number"
+          inputmode="decimal"
+          min="0"
+          label="Meter reading (km or hours)"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="m.meter"
+        />
+        <ion-textarea
+          name="notes"
+          label="Notes"
+          labelPlacement="stacked"
+          fill="outline"
+          [autoGrow]="true"
+          [(ngModel)]="m.notes"
+        />
+      </div>
+    </section>
+  </form>
+  }
+</ion-content>
+
+@if (!notFound() && !editing()?.billId) {
+<ion-footer class="bt-footer">
+  <div class="form-footer">
+    <div>
+      <div class="total-label">Amount</div>
+      <div class="total-value">{{ amount | inr }}</div>
+    </div>
+    <ion-button type="submit" form="fuel-form" color="secondary" size="large"
+      >{{ editing() ? 'Save changes' : 'Save diesel' }}</ion-button
+    >
+  </div>
+</ion-footer>
+}

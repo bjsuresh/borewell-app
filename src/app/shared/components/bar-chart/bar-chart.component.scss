@@ -1,0 +1,145 @@
+:host {
+  display: block;
+}
+
+.viz-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.viz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--bt-text-2);
+}
+
+.viz-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.viz-toggle {
+  border: 1px solid var(--bt-border);
+  background: transparent;
+  color: var(--bt-text-2);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.viz-plot {
+  position: relative;
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--bt-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.axis {
+  fill: var(--bt-text-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+path {
+  transition: opacity 0.15s;
+}
+
+path.dim {
+  opacity: 0.35;
+}
+
+.hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.viz-tip {
+  position: absolute;
+  top: 0;
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bt-surface);
+  border: 1px solid var(--bt-border);
+  box-shadow: var(--bt-shadow-lg);
+  font-size: 12px;
+  color: var(--bt-text-2);
+  pointer-events: none;
+
+  strong {
+    color: var(--bt-text);
+  }
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  b {
+    margin-left: auto;
+    color: var(--bt-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .swatch {
+    flex: none;
+  }
+}
+
+.viz-table-wrap {
+  overflow-x: auto;
+}
+
+.viz-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 6px 8px;
+    text-align: right;
+    border-bottom: 1px solid var(--bt-border);
+  }
+
+  th:first-child {
+    text-align: left;
+  }
+
+  thead th {
+    color: var(--bt-text-3);
+    font-weight: 600;
+  }
+}

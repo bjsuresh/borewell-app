@@ -1,0 +1,626 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/jobs" text="" />
+    </ion-buttons>
+    <ion-title>{{ job()?.jobNo ?? 'Job' }}</ion-title>
+    @if (job(); as j) {
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="['/jobs', j.id, 'edit']" aria-label="Edit job">
+        <ion-icon slot="icon-only" name="create-outline" />
+      </ion-button>
+      <ion-button (click)="remove()" color="danger" aria-label="Delete job">
+        <ion-icon slot="icon-only" name="trash-outline" />
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (job(); as j) {
+  <div class="page-wrap">
+    <!-- Summary + stage tracker -->
+    <section class="panel summary" aria-labelledby="job-title">
+      <div class="sum-top">
+        <span class="avatar" aria-hidden="true"><ion-icon [name]="serviceIcon[j.serviceType]" /></span>
+        <div class="sum-main">
+          <h1 id="job-title">{{ customer()?.name ?? 'Customer' }}</h1>
+          <p>
+            {{ serviceLabel[j.serviceType] }} · {{ j.place }} · created {{ createdAgo() === 0 ? 'today' : createdAgo()
+            === 1 ? 'yesterday' : createdAgo() + ' days ago' }}
+          </p>
+        </div>
+        <div class="sum-tags">
+          <span [class]="'tag tag--' + stageTone[j.stage]">{{ stageLabel[j.stage] }}</span>
+          @if (j.priority !== 'normal') {
+          <span [class]="'tag tag--' + priorityTone[j.priority]">{{ priorityLabel[j.priority] }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="actions-row">
+        @if (customer()?.phone) {
+        <ion-button fill="outline" size="small" [href]="telUrl(customer()!.phone)">
+          <ion-icon slot="start" name="call-outline" />
+          Call
+        </ion-button>
+        }
+        <ion-button fill="outline" size="small" (click)="whatsapp()">
+          <ion-icon slot="start" name="logo-whatsapp" />
+          WhatsApp
+        </ion-button>
+        @if (pin(); as p) {
+        <ion-button fill="outline" size="small" [href]="mapsUrl(p)" target="_blank" rel="noopener">
+          <ion-icon slot="start" name="navigate-outline" />
+          Directions
+        </ion-button>
+        }
+      </div>
+
+      <ol class="stage-track" aria-label="Job stages">
+        @for (s of stages; track s; let i = $index) {
+        <li
+          [class.done]="i < stageIdx()"
+          [class.current]="i === stageIdx()"
+          [attr.aria-current]="i === stageIdx() ? 'step' : null"
+        >
+          <button
+            type="button"
+            class="step-btn"
+            [disabled]="i === stageIdx()"
+            (click)="stepTo(s)"
+            [attr.aria-label]="i === stageIdx() ? stageLabel[s] + ' (current stage)' : 'Move to ' + stageLabel[s]"
+          >
+            <span class="step">
+              @if (i < stageIdx()) {
+              <ion-icon name="checkmark" aria-hidden="true" />
+              } @else { {{ i + 1 }} }
+            </span>
+            <span>{{ stageLabel[s] }}</span>
+          </button>
+        </li>
+        }
+      </ol>
+    </section>
+
+    <div class="detail-layout section">
+      <!-- Main column -->
+      <div class="stack">
+        <!-- Details -->
+        <section class="panel" aria-labelledby="det-title">
+          <div class="panel-head">
+            <h2 id="det-title">Details</h2>
+          </div>
+          <div class="info-grid">
+            <div>
+              <span class="cap">Customer</span>
+              <strong>{{ customer()?.name ?? '—' }}</strong>
+              @if (customer()?.phone) {
+              <span class="info-line"
+                ><ion-icon name="call-outline" aria-hidden="true" />
+                <a [href]="telUrl(customer()!.phone)">{{ customer()!.phone }}</a></span
+              >
+              }
+              <span class="info-line"><ion-icon name="location-outline" aria-hidden="true" />{{ j.place }}</span>
+              @if (j.address) {
+              <span class="info-line">{{ j.address }}</span>
+              }
+            </div>
+            <div>
+              <span class="cap">Technician</span>
+              @if (technician(); as t) {
+              <strong>{{ t.name }}</strong>
+              @if (t.phone) {
+              <span class="info-line"
+                ><ion-icon name="call-outline" aria-hidden="true" /> <a [href]="telUrl(t.phone)">{{ t.phone }}</a></span
+              >
+              }
+              <span class="info-line">{{ t.skills || roleLabel[t.role] }}</span>
+              } @else {
+              <strong class="muted">Not assigned</strong>
+              }
+            </div>
+            <div>
+              <span class="cap">Visit</span>
+              <strong>{{ j.scheduledDate ? (j.scheduledDate | day) : 'Not scheduled' }}</strong>
+              <span class="info-line">Priority: {{ priorityLabel[j.priority] }}</span>
+              @if (j.completedOn) {
+              <span class="info-line">Completed {{ j.completedOn | day }}</span>
+              }
+            </div>
+            @if (vehicle(); as v) {
+            <div>
+              <span class="cap">Rig</span>
+              <strong>{{ v.name }}</strong>
+              <span class="info-line">{{ v.regNo }}</span>
+            </div>
+            }
+          </div>
+
+          @if (j.description) {
+          <p class="block-text"><span class="cap">Customer needs</span>{{ j.description }}</p>
+          } @if (j.notes) {
+          <p class="block-text"><span class="cap">Office notes</span>{{ j.notes }}</p>
+          }
+
+          <form class="form-grid three sched-form" (ngSubmit)="saveSchedule()" aria-label="Schedule and assign">
+            <ion-input
+              name="sdate"
+              type="date"
+              label="Visit date"
+              labelPlacement="stacked"
+              fill="outline"
+              [ngModel]="schedDate()"
+              (ngModelChange)="schedDate.set($event)"
+            />
+            <ion-select
+              name="stech"
+              label="Technician"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              [ngModel]="schedTech()"
+              (ngModelChange)="schedTech.set($event)"
+            >
+              <ion-select-option value="">Not assigned</ion-select-option>
+              @for (e of technicians(); track e.id) {
+              <ion-select-option [value]="e.id">{{ e.name }} · {{ e.skills || roleLabel[e.role] }}</ion-select-option>
+              }
+            </ion-select>
+            <ion-button type="submit" fill="outline">Schedule &amp; assign</ion-button>
+          </form>
+        </section>
+
+        <!-- Site & GPS -->
+        <section class="panel" aria-labelledby="gps-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="gps-title">Site &amp; GPS</h2>
+              <p>Pin the bore point; technicians check in on location.</p>
+            </div>
+          </div>
+          @if (pin(); as p) {
+          <p class="pin-line">
+            <ion-icon name="location-outline" aria-hidden="true" />
+            <strong class="num">{{ formatLatLng(p) }}</strong>
+            <a [href]="mapsUrl(p)" target="_blank" rel="noopener"
+              >Open in Google Maps <ion-icon name="open-outline" aria-hidden="true"
+            /></a>
+          </p>
+          } @else {
+          <p class="muted small">No pin yet.</p>
+          }
+          <div class="actions-row">
+            <ion-button fill="outline" size="small" (click)="pinHere()" [disabled]="locating()">
+              <ion-icon slot="start" name="locate-outline" />
+              Pin my location
+            </ion-button>
+            <ion-button size="small" (click)="checkIn()" [disabled]="locating()">
+              <ion-icon slot="start" name="location-outline" />
+              {{ locating() ? 'Getting GPS…' : 'Check in on site' }}
+            </ion-button>
+            <ion-button fill="clear" size="small" (click)="editingPin.set(!editingPin())">
+              {{ editingPin() ? 'Cancel' : 'Enter manually' }}
+            </ion-button>
+          </div>
+          @if (editingPin()) {
+          <form class="form-grid three section" (ngSubmit)="savePin()" aria-label="Site pin">
+            <ion-input
+              name="plat"
+              type="number"
+              inputmode="decimal"
+              step="any"
+              label="Latitude"
+              labelPlacement="stacked"
+              fill="outline"
+              [ngModel]="pinLat()"
+              (ngModelChange)="pinLat.set($event)"
+            />
+            <ion-input
+              name="plng"
+              type="number"
+              inputmode="decimal"
+              step="any"
+              label="Longitude"
+              labelPlacement="stacked"
+              fill="outline"
+              [ngModel]="pinLng()"
+              (ngModelChange)="pinLng.set($event)"
+            />
+            <ion-button type="submit">Save pin</ion-button>
+          </form>
+          <p class="muted small">Clear both boxes and save to remove the pin.</p>
+          }
+        </section>
+
+        <!-- Drilling log -->
+        @if (isDrillingWork() || j.drilling.length || editingLog()) {
+        <section class="panel" aria-labelledby="log-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="log-title">Drilling log</h2>
+              <p>Depth-wise formation, casing and yield.</p>
+            </div>
+            @if (!editingLog()) {
+            <ion-button fill="clear" size="small" (click)="startLog()">
+              <ion-icon slot="start" [name]="j.drilling.length ? 'create-outline' : 'add'" />
+              {{ j.drilling.length ? 'Edit log' : 'Add log' }}
+            </ion-button>
+            }
+          </div>
+
+          @if (editingLog()) {
+          <form class="grid-editor" (ngSubmit)="saveLog()" aria-label="Drilling log">
+            @for (l of layers; track $index; let i = $index) {
+            <div class="grid-row layer-row">
+              <ion-input
+                [name]="'lf' + i"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                label="From ft"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.fromFt"
+              />
+              <ion-input
+                [name]="'lt' + i"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                label="To ft"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.toFt"
+              />
+              <ion-select
+                [name]="'lm' + i"
+                label="Formation"
+                labelPlacement="stacked"
+                fill="outline"
+                interface="popover"
+                placeholder="Choose"
+                [(ngModel)]="l.formation"
+              >
+                @for (f of formationsFor(l.formation); track f) {
+                <ion-select-option [value]="f">{{ f }}</ion-select-option>
+                }
+              </ion-select>
+              <ion-select
+                [name]="'lc' + i"
+                label="Casing"
+                labelPlacement="stacked"
+                fill="outline"
+                interface="popover"
+                [(ngModel)]="l.casing"
+              >
+                <ion-select-option value="">None</ion-select-option>
+                @for (c of casings; track c) {
+                <ion-select-option [value]="c">{{ c }}</ion-select-option>
+                } @if (l.casing && !casings.includes(l.casing)) {
+                <ion-select-option [value]="l.casing">{{ l.casing }}</ion-select-option>
+                }
+              </ion-select>
+              <ion-input
+                [name]="'ly' + i"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                label="Yield GPH"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.yieldGph"
+              />
+              <ion-button
+                fill="clear"
+                color="medium"
+                (click)="removeBand(i)"
+                [attr.aria-label]="'Remove band ' + (i + 1)"
+              >
+                <ion-icon slot="icon-only" name="close-circle-outline" />
+              </ion-button>
+            </div>
+            }
+            <div class="actions-row">
+              <ion-button fill="outline" size="small" (click)="addBand()">
+                <ion-icon slot="start" name="add" />
+                Add band
+              </ion-button>
+              <span class="spacer"></span>
+              <ion-button fill="clear" color="medium" size="small" (click)="editingLog.set(false)">Cancel</ion-button>
+              <ion-button type="submit" size="small">Save log</ion-button>
+            </div>
+          </form>
+          } @else if (j.drilling.length) {
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">From ft</th>
+                  <th scope="col">To ft</th>
+                  <th scope="col">Formation</th>
+                  <th scope="col">Casing</th>
+                  <th scope="col">Yield GPH</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of j.drilling; track $index) {
+                <tr>
+                  <td>{{ l.fromFt | num }}</td>
+                  <td>{{ l.toFt | num }}</td>
+                  <td>{{ l.formation || '—' }}</td>
+                  <td>{{ l.casing || '—' }}</td>
+                  <td>{{ l.yieldGph ? (l.yieldGph | num) : '—' }}</td>
+                </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="2">Total depth {{ depth() | num }} ft</td>
+                  <td>{{ j.drilling.length }} bands</td>
+                  <td></td>
+                  <td>
+                    @if (totalYield()) {
+                    <span class="tag tag--success">{{ totalYield() | num }} GPH</span>
+                    } @else {
+                    <span class="tag tag--danger">Dry</span>
+                    }
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          } @else {
+          <p class="muted small">No bands logged yet. Add them as the rig goes down.</p>
+          }
+        </section>
+        }
+
+        <!-- Water test -->
+        @if (isDrillingWork() || j.waterTest || editingWater()) {
+        <section class="panel" aria-labelledby="water-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="water-title">Water test</h2>
+              <p>Checked against IS 10500 drinking-water limits.</p>
+            </div>
+            @if (!editingWater()) {
+            <ion-button fill="clear" size="small" (click)="startWater()">
+              <ion-icon slot="start" [name]="j.waterTest ? 'create-outline' : 'flask-outline'" />
+              {{ j.waterTest ? 'Edit' : 'Add test' }}
+            </ion-button>
+            }
+          </div>
+
+          @if (editingWater()) {
+          <form class="form-grid three" (ngSubmit)="saveWater()" aria-label="Water test">
+            <ion-input
+              name="wdate"
+              type="date"
+              label="Tested on"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="water.date"
+            />
+            <ion-input
+              name="tds"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              label="TDS (ppm)"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="water.tds"
+            />
+            <ion-input
+              name="ph"
+              type="number"
+              inputmode="decimal"
+              step="0.1"
+              min="0"
+              max="14"
+              label="pH"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="water.ph"
+            />
+            <ion-input
+              name="hard"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              label="Hardness (ppm)"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="water.hardness"
+            />
+            <ion-input
+              class="span-2"
+              name="wrem"
+              label="Remarks"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="water.remarks"
+            />
+            <div class="actions-row span-all end">
+              <ion-button fill="clear" color="medium" size="small" (click)="editingWater.set(false)">Cancel</ion-button>
+              <ion-button type="submit" size="small">Save test</ion-button>
+            </div>
+          </form>
+          } @else if (j.waterTest; as w) {
+          <div class="info-grid">
+            <div>
+              <span class="cap">TDS</span>
+              @if (w.tds !== undefined) {
+              <strong class="num">{{ w.tds | num }} ppm</strong>
+              <span [class]="'tag tag--' + tdsReading(w.tds).tone">{{ tdsReading(w.tds).text }}</span>
+              } @else { <strong class="muted">—</strong> }
+            </div>
+            <div>
+              <span class="cap">pH</span>
+              @if (w.ph !== undefined) {
+              <strong class="num">{{ w.ph }}</strong>
+              <span [class]="'tag tag--' + phReading(w.ph).tone">{{ phReading(w.ph).text }}</span>
+              } @else { <strong class="muted">—</strong> }
+            </div>
+            <div>
+              <span class="cap">Hardness</span>
+              @if (w.hardness !== undefined) {
+              <strong class="num">{{ w.hardness | num }} ppm</strong>
+              <span [class]="'tag tag--' + hardnessReading(w.hardness).tone"
+                >{{ hardnessReading(w.hardness).text }}</span
+              >
+              } @else { <strong class="muted">—</strong> }
+            </div>
+            <div>
+              <span class="cap">Tested</span>
+              <strong>{{ w.date | day }}</strong>
+            </div>
+          </div>
+          @if (w.remarks) {
+          <p class="block-text"><span class="cap">Remarks</span>{{ w.remarks }}</p>
+          } } @else {
+          <p class="muted small">No water test recorded.</p>
+          }
+        </section>
+        }
+      </div>
+
+      <!-- Side column -->
+      <aside class="stack">
+        <section class="panel" aria-labelledby="stage-title">
+          <div class="panel-head">
+            <h2 id="stage-title">Update stage</h2>
+          </div>
+          <div class="form-grid">
+            <ion-select
+              aria-label="Stage"
+              fill="outline"
+              interface="popover"
+              [value]="stagePick()"
+              (ionChange)="stagePick.set($event.detail.value)"
+            >
+              @for (s of stages; track s) {
+              <ion-select-option [value]="s">{{ stageLabel[s] }}</ion-select-option>
+              }
+            </ion-select>
+            <ion-button expand="block" [disabled]="stagePick() === j.stage" (click)="updateStage()"
+              >Update stage</ion-button
+            >
+          </div>
+        </section>
+
+        <section class="panel flush" aria-labelledby="fin-title">
+          <div class="panel-head">
+            <h2 id="fin-title">Financials</h2>
+          </div>
+          <dl class="kv pad">
+            <dt>Job value</dt>
+            <dd class="money"><strong>{{ svc.value(j) | inr }}</strong></dd>
+            <dt>Estimate</dt>
+            <dd class="money">{{ j.estimate | inr }}</dd>
+          </dl>
+          <div class="row-list">
+            @for (q of quotes(); track q.id) {
+            <a class="row" [routerLink]="['/billing/quotes', q.id]">
+              <span class="avatar neutral" aria-hidden="true"><ion-icon name="document-text-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">{{ q.quoteNo }}</span>
+                <span class="row-sub">Quotation · {{ q.date | day }}</span>
+              </span>
+              <span class="row-end">
+                <span class="money">{{ q.total | inr }}</span>
+                <span class="row-sub"
+                  ><span [class]="'tag tag--' + quoteTone[q.status]">{{ quoteLabel[q.status] }}</span></span
+                >
+              </span>
+            </a>
+            } @for (inv of invoices(); track inv.id) {
+            <a class="row" [routerLink]="['/billing/invoices', inv.id]">
+              <span class="avatar accent" aria-hidden="true"><ion-icon name="receipt-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">{{ inv.invoiceNo }}</span>
+                <span class="row-sub">
+                  Invoice · {{ inv.date | day }} @if (billing.balance(inv) > 0) { · {{ billing.balance(inv) | inr }} due
+                  }
+                </span>
+              </span>
+              <span class="row-end">
+                <span class="money">{{ inv.total | inr }}</span>
+                <span class="row-sub"
+                  ><span [class]="'tag tag--' + invoiceTone[billing.status(inv)]"
+                    >{{ invoiceLabel[billing.status(inv)] }}</span
+                  ></span
+                >
+              </span>
+            </a>
+            } @if (j.billId) {
+            <a class="row" [routerLink]="['/bills', j.billId]">
+              <span class="avatar accent" aria-hidden="true"><ion-icon name="receipt-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">Point slip</span>
+                <span class="row-sub">Step-rate bill for this bore</span>
+              </span>
+            </a>
+            } @if (j.amcId) {
+            <a class="row" [routerLink]="['/amc', j.amcId]">
+              <span class="avatar success" aria-hidden="true"><ion-icon name="shield-checkmark-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">AMC contract</span>
+                <span class="row-sub">This visit is part of a maintenance contract</span>
+              </span>
+            </a>
+            }
+          </div>
+          <div class="actions-row pad fin-actions">
+            <ion-button fill="outline" size="small" routerLink="/billing/quotes/new" [queryParams]="{ jobId: j.id }">
+              <ion-icon slot="start" name="document-text-outline" />
+              New quotation
+            </ion-button>
+            <ion-button fill="outline" size="small" routerLink="/billing/invoices/new" [queryParams]="invoiceParams()">
+              <ion-icon slot="start" name="receipt-outline" />
+              {{ quoteToInvoice() ? 'Invoice from ' + quoteToInvoice()!.quoteNo : 'New invoice' }}
+            </ion-button>
+            @if (j.serviceType === 'drilling' && !j.billId) {
+            <ion-button fill="outline" size="small" routerLink="/bills/new" [queryParams]="{ jobId: j.id }">
+              <ion-icon slot="start" name="layers-outline" />
+              Point slip (step rate)
+            </ion-button>
+            }
+          </div>
+        </section>
+
+        <section class="panel flush" aria-labelledby="tl-title">
+          <div class="panel-head">
+            <h2 id="tl-title">Timeline</h2>
+          </div>
+          <form class="note-form pad" (ngSubmit)="addNote()" aria-label="Add note">
+            <ion-input
+              name="note"
+              aria-label="Add a note"
+              placeholder="Add a note…"
+              fill="outline"
+              [ngModel]="note()"
+              (ngModelChange)="note.set($event)"
+            />
+            <ion-button type="submit" [disabled]="!note().trim()">Add</ion-button>
+          </form>
+          <ul class="timeline">
+            @for (e of timeline(); track $index) {
+            <li [style.--dot]="e.kind === 'stage' && e.stage ? stageColor[e.stage] : eventDot[e.kind]">
+              {{ e.text }}
+              <small>{{ dateTime(e.at) }} · {{ ago(e.at) }}</small>
+            </li>
+            }
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+  } @else {
+  <app-empty-state icon="construct-outline" title="Job not found" message="It may have been deleted.">
+    <ion-button routerLink="/jobs">Back to jobs</ion-button>
+  </app-empty-state>
+  }
+</ion-content>

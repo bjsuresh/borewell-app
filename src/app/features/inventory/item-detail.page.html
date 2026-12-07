@@ -1,0 +1,145 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/inventory" text="" />
+    </ion-buttons>
+    <ion-title>{{ item()?.name ?? 'Item' }}</ion-title>
+    @if (item(); as i) {
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="['/inventory/items', i.id, 'edit']" aria-label="Edit item">
+        <ion-icon slot="icon-only" name="create-outline" />
+      </ion-button>
+      <ion-button (click)="remove()" color="danger" aria-label="Delete item">
+        <ion-icon slot="icon-only" name="trash-outline" />
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (item(); as i) {
+  <div class="page-wrap">
+    <div class="kpi-grid">
+      <app-stat-card
+        label="On hand"
+        [value]="(total() | num) + ' ' + i.unit"
+        [hint]="low() ? 'Below minimum of ' + i.minStock : 'Minimum ' + i.minStock"
+        [icon]="categoryIcon[i.category]"
+        [tone]="low() ? 'danger' : 'primary'"
+      />
+      <app-stat-card
+        label="Stock value"
+        [value]="(total() * i.cost | inr)"
+        hint="At last purchase cost"
+        icon="wallet-outline"
+        tone="success"
+      />
+      <app-stat-card
+        label="Cost"
+        [value]="(i.cost | inr) + ' / ' + i.unit"
+        hint="Last purchase"
+        icon="arrow-down-circle-outline"
+        tone="neutral"
+      />
+      <app-stat-card
+        label="Selling price"
+        [value]="(i.price | inr) + ' / ' + i.unit"
+        [hint]="categoryLabel[i.category]"
+        icon="arrow-up-circle-outline"
+        tone="accent"
+      />
+    </div>
+
+    <div class="move-actions section">
+      <ion-button color="success" [routerLink]="['/inventory/move']" [queryParams]="{ itemId: i.id, kind: 'in' }">
+        <ion-icon slot="start" name="arrow-down-circle-outline" />
+        Stock in
+      </ion-button>
+      <ion-button
+        color="danger"
+        fill="outline"
+        [routerLink]="['/inventory/move']"
+        [queryParams]="{ itemId: i.id, kind: 'out' }"
+      >
+        <ion-icon slot="start" name="arrow-up-circle-outline" />
+        Stock out
+      </ion-button>
+      <ion-button fill="outline" [routerLink]="['/inventory/move']" [queryParams]="{ itemId: i.id, kind: 'transfer' }">
+        <ion-icon slot="start" name="swap-horizontal-outline" />
+        Transfer
+      </ion-button>
+      <ion-button
+        fill="clear"
+        color="medium"
+        [routerLink]="['/inventory/move']"
+        [queryParams]="{ itemId: i.id, kind: 'adjust' }"
+      >
+        <ion-icon slot="start" name="options-outline" />
+        Adjust
+      </ion-button>
+    </div>
+
+    <div class="grid-2 section">
+      <section class="panel flush" aria-labelledby="hist-title">
+        <div class="panel-head">
+          <h2 id="hist-title">Movement history</h2>
+        </div>
+        <div class="row-list">
+          @for (t of moves(); track t.id) {
+          <div class="row static">
+            <span [class]="'avatar ' + moveTone[t.kind]" aria-hidden="true"
+              ><ion-icon [name]="moveIcon[t.kind]"
+            /></span>
+            <span class="row-main">
+              <span class="row-title">{{ moveLabel[t.kind] }}</span>
+              <span class="row-sub">
+                {{ t.date | day }} · {{ t.warehouseId | lookup: 'warehouses' }} @if (t.kind === 'transfer') { → {{
+                t.toWarehouseId | lookup: 'warehouses' }} } @if (refLink(t); as link) { ·
+                <a class="ref" [routerLink]="link">{{ t.note || (t.refType === 'bill' ? 'Bill' : 'Order') }}</a>
+                } @else if (t.note) { · {{ t.note }} }
+              </span>
+            </span>
+            <span class="row-end">
+              <span
+                class="money"
+                [class.pos]="t.kind === 'in' || (t.kind === 'adjust' && t.qty > 0)"
+                [class.neg]="t.kind === 'out' || (t.kind === 'adjust' && t.qty < 0)"
+              >
+                {{ signedQty(t) }} {{ i.unit }}
+              </span>
+              @if (t.rate) {
+              <span class="row-sub">&#64; {{ t.rate | inr }}</span>
+              }
+            </span>
+          </div>
+          } @empty {
+          <p class="muted small pad">No movements yet. Record a stock-in to get started.</p>
+          }
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="where-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="where-title">Where it is</h2>
+            <p>Quantity in each store</p>
+          </div>
+        </div>
+        <dl class="kv">
+          @for (s of byStore(); track s.store.id) {
+          <dt>{{ s.store.name }}</dt>
+          <dd [class.muted]="s.qty === 0" [class.neg]="s.qty < 0">{{ s.qty | num }} {{ i.unit }}</dd>
+          }
+          <dt class="total">Total</dt>
+          <dd class="total">{{ total() | num }} {{ i.unit }}</dd>
+        </dl>
+      </section>
+    </div>
+  </div>
+  } @else {
+  <app-empty-state icon="cube-outline" title="Item not found" message="It may have been deleted.">
+    <ion-button routerLink="/inventory">Back to inventory</ion-button>
+  </app-empty-state>
+  }
+</ion-content>

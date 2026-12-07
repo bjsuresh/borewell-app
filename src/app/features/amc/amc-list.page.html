@@ -1,0 +1,134 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>AMC contracts</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="exportCsv()" aria-label="Export contracts as CSV">
+        <ion-icon slot="icon-only" name="download-outline" />
+      </ion-button>
+      <ion-button routerLink="/amc/new" class="mobile-only" aria-label="New contract">
+        <ion-icon slot="icon-only" name="add" />
+      </ion-button>
+      <ion-button routerLink="/amc/new" fill="solid" color="secondary" class="desktop-only">
+        <ion-icon slot="start" name="add" />
+        New contract
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <div class="kpi-grid">
+      <app-stat-card
+        label="Active contracts"
+        [value]="kpi().running + ''"
+        icon="shield-checkmark-outline"
+        tone="success"
+      />
+      <app-stat-card label="Expiring in 30 days" [value]="kpi().expiring + ''" icon="time-outline" tone="warning" />
+      <app-stat-card label="Contract value" [value]="kpi().value | inr: 'compact'" icon="cash-outline" tone="accent" />
+      <app-stat-card label="Visits due (7 days)" [value]="kpi().due + ''" icon="calendar-outline" tone="primary" />
+    </div>
+
+    @if (svc.visitsDue().length) {
+    <section class="panel flush section" aria-labelledby="due-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="due-title">Visits due</h2>
+          <p>Service visits due within a week, or overdue</p>
+        </div>
+      </div>
+      @for (c of svc.visitsDue(); track c.id) {
+      <div class="due-row">
+        <span class="row-main">
+          <a class="row-title" [routerLink]="['/amc', c.id]">{{ c.customerId | lookup: 'parties' }}</a>
+          <span class="row-sub">{{ c.contractNo }} · {{ c.place }} · due {{ c.nextVisit | day }}</span>
+        </span>
+        @if (c.nextVisit! < todayIso) {
+        <span class="tag tag--danger">Overdue</span>
+        } @if (svc.openVisitJob(c); as job) {
+        <ion-button size="small" fill="outline" [routerLink]="['/jobs', job.id]">Open visit job</ion-button>
+        } @else {
+        <ion-button size="small" fill="outline" (click)="scheduleVisit(c)">
+          <ion-icon slot="start" name="calendar-outline" />
+          Schedule visit
+        </ion-button>
+        <!-- With a visit job open, completing that job logs the visit; logging here too would count it twice. -->
+        <ion-button
+          size="small"
+          fill="clear"
+          (click)="done(c)"
+          [attr.aria-label]="'Mark visit done for ' + c.contractNo"
+        >
+          <ion-icon slot="start" name="checkmark-outline" />
+          Done
+        </ion-button>
+        }
+      </div>
+      }
+    </section>
+    }
+
+    <div class="toolbar-row section">
+      <ion-searchbar
+        placeholder="Search customer, place, coverage or contract no."
+        [debounce]="150"
+        (ionInput)="query.set($any($event).detail.value ?? '')"
+      />
+    </div>
+    <div class="chip-row" role="group" aria-label="Contract status">
+      @for (s of statusChips; track s.key) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="status() === s.key"
+        [attr.aria-pressed]="status() === s.key"
+        (click)="status.set(s.key)"
+      >
+        {{ s.label }}
+      </button>
+      }
+    </div>
+
+    <section class="panel flush section" aria-label="Contracts">
+      @if (filtered().length) {
+      <div class="row-list">
+        @for (c of filtered(); track c.id) {
+        <a class="row" [routerLink]="['/amc', c.id]">
+          <span class="avatar success" aria-hidden="true"><ion-icon name="shield-checkmark-outline" /></span>
+          <span class="row-main">
+            <span class="row-title">
+              {{ c.customerId | lookup: 'parties' }}<span class="tag">{{ frequency[c.frequency] }}</span>
+            </span>
+            <span class="row-sub">{{ c.contractNo }} · {{ c.coverage }} · {{ c.place }}</span>
+          </span>
+          <span class="row-end">
+            <span class="money">{{ c.amount | inr }}</span>
+            <span class="row-sub">
+              <span [class]="'tag tag--' + statusTone[svc.status(c)]">{{ leftText(c) }}</span>
+            </span>
+            @if (c.nextVisit && !c.cancelled) {
+            <span class="row-sub">Next visit {{ c.nextVisit | day }}</span>
+            }
+          </span>
+        </a>
+        }
+      </div>
+      } @else {
+      <app-empty-state
+        icon="shield-checkmark-outline"
+        title="No contracts here"
+        message="Maintenance contracts keep pumps and bores serviced on a schedule, with a warning 30 days before they end."
+      >
+        <ion-button routerLink="/amc/new" color="secondary">
+          <ion-icon slot="start" name="add" />
+          New contract
+        </ion-button>
+      </app-empty-state>
+      }
+    </section>
+  </div>
+</ion-content>

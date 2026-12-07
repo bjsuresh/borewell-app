@@ -1,0 +1,235 @@
+ion-split-pane {
+  --side-width: 264px;
+  --side-max-width: 264px;
+  --border: 1px solid var(--bt-border);
+}
+
+.side-menu ion-content {
+  --background: var(--bt-surface);
+}
+
+.menu-inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 18px 14px 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 6px 18px;
+  color: var(--bt-text);
+  text-decoration: none;
+
+  strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  small {
+    display: block;
+    font-size: 12px;
+    color: var(--bt-text-3);
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.nav-group {
+  margin: 14px 10px 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bt-text-3);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--bt-text-2);
+  text-decoration: none;
+  font-size: 14.5px;
+  font-weight: 550;
+  transition: background 0.12s;
+
+  ion-icon {
+    font-size: 20px;
+  }
+
+  &:hover {
+    background: var(--bt-surface-2);
+  }
+
+  &.active {
+    background: var(--bt-tint-primary);
+    color: var(--ion-color-primary);
+    font-weight: 650;
+  }
+}
+
+.new-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.new-bill.new-job {
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+
+.new-bill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--ion-color-secondary);
+  color: var(--ion-color-secondary-contrast);
+  text-decoration: none;
+  font-weight: 700;
+
+  ion-icon {
+    font-size: 20px;
+  }
+}
+
+nav[aria-label='Main'] {
+  margin-bottom: 18px;
+}
+
+.menu-footer {
+  background: var(--bt-surface);
+  border-top: 1px solid var(--bt-border);
+
+  &::before {
+    display: none;
+  }
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
+  }
+
+  .user-text {
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    small {
+      display: block;
+      font-size: 12px;
+      color: var(--bt-text-3);
+    }
+  }
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--bt-text-2);
+  font-size: 19px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bt-surface-2);
+  }
+}
+
+/* ---------- Mobile bottom bar ---------- */
+
+$nav-h: 64px;
+
+ion-router-outlet.with-nav {
+  bottom: calc(#{$nav-h} + env(safe-area-inset-bottom));
+}
+
+.bottom-nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  height: calc(#{$nav-h} + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bt-surface);
+  border-top: 1px solid var(--bt-border);
+
+  a {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 6px 0;
+    color: var(--bt-text-3);
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 600;
+
+    ion-icon {
+      font-size: 22px;
+    }
+
+    &.active {
+      color: var(--ion-color-primary);
+    }
+  }
+
+  .fab {
+    justify-self: center;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    margin-top: -26px;
+    border-radius: 18px;
+    background: var(--ion-color-secondary);
+    color: var(--ion-color-secondary-contrast);
+    box-shadow: 0 8px 20px rgba(242, 169, 0, 0.35);
+
+    ion-icon {
+      font-size: 28px;
+    }
+  }
+}
+
+@media (min-width: 992px) {
+  .bottom-nav {
+    display: none;
+  }
+
+  ion-router-outlet.with-nav {
+    bottom: 0;
+  }
+}

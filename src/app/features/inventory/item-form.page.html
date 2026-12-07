@@ -1,0 +1,127 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="editing() ? '/inventory/items/' + editing()!.id : '/inventory'" text="" />
+    </ion-buttons>
+    <ion-title>{{ editing() ? 'Edit ' + editing()!.name : 'New item' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <form id="item-form" class="page-wrap narrow" (ngSubmit)="save()" aria-label="Item">
+    <fieldset class="panel">
+      <legend class="panel-legend">Item</legend>
+      <div class="form-grid two">
+        <ion-input
+          class="span-all"
+          name="name"
+          label="Name"
+          labelPlacement="stacked"
+          fill="outline"
+          placeholder='e.g. Button bit 6.5"'
+          [(ngModel)]="m.name"
+          required
+        />
+        <ion-select
+          name="category"
+          label="Category"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [ngModel]="m.category"
+          (ngModelChange)="onCategory($event)"
+        >
+          @for (c of categories; track c[0]) {
+          <ion-select-option [value]="c[0]">{{ c[1] }}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select
+          name="unit"
+          label="Unit"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [(ngModel)]="m.unit"
+        >
+          @for (u of units; track u) {
+          <ion-select-option [value]="u">{{ u }}</ion-select-option>
+          }
+        </ion-select>
+      </div>
+    </fieldset>
+
+    <fieldset class="panel">
+      <legend class="panel-legend">Price &amp; reorder level</legend>
+      <div class="form-grid three">
+        <ion-input
+          name="cost"
+          type="number"
+          inputmode="decimal"
+          [label]="'Cost ₹ / ' + m.unit"
+          labelPlacement="stacked"
+          fill="outline"
+          helperText="What you pay; values stock"
+          [(ngModel)]="m.cost"
+        />
+        <ion-input
+          name="price"
+          type="number"
+          inputmode="decimal"
+          [label]="'Selling price ₹ / ' + m.unit"
+          labelPlacement="stacked"
+          fill="outline"
+          helperText="Used in sales orders"
+          [(ngModel)]="m.price"
+        />
+        <ion-input
+          name="minStock"
+          type="number"
+          inputmode="decimal"
+          label="Minimum stock"
+          labelPlacement="stacked"
+          fill="outline"
+          helperText="Warn when total falls below"
+          [(ngModel)]="m.minStock"
+        />
+      </div>
+    </fieldset>
+
+    @if (!editing()) {
+    <fieldset class="panel">
+      <legend class="panel-legend">Opening stock (optional)</legend>
+      <div class="form-grid two">
+        <ion-input
+          name="openingQty"
+          type="number"
+          inputmode="decimal"
+          [label]="'Quantity (' + m.unit + ')'"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="m.openingQty"
+        />
+        <ion-select
+          name="openingStore"
+          label="In store"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [(ngModel)]="m.openingStoreId"
+        >
+          @for (s of stores(); track s.id) {
+          <ion-select-option [value]="s.id">{{ s.name }}</ion-select-option>
+          }
+        </ion-select>
+      </div>
+    </fieldset>
+    }
+  </form>
+</ion-content>
+
+<ion-footer class="bt-footer">
+  <div class="form-footer">
+    <span></span>
+    <ion-button type="submit" form="item-form" color="secondary" size="large"
+      >{{ editing() ? 'Save changes' : 'Add item' }}</ion-button
+    >
+  </div>
+</ion-footer>

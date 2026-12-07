@@ -1,0 +1,249 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/amc" text="" />
+    </ion-buttons>
+    <ion-title>{{ c()?.contractNo ?? 'AMC contract' }}</ion-title>
+    @if (c(); as ct) {
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="['/amc', ct.id, 'edit']" aria-label="Edit contract">
+        <ion-icon slot="icon-only" name="create-outline" />
+      </ion-button>
+      @if (!ct.cancelled) {
+      <ion-button (click)="cancel()" color="danger" aria-label="Cancel contract">
+        <ion-icon slot="icon-only" name="close-circle-outline" />
+      </ion-button>
+      }
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (c(); as ct) {
+  <div class="page-wrap">
+    <div class="detail-layout">
+      <div class="stack">
+        <!-- Summary -->
+        <section class="panel" aria-labelledby="sum-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="sum-title">{{ customer()?.name ?? 'Customer' }}</h2>
+              <p>{{ ct.coverage }}</p>
+            </div>
+            <span [class]="'tag tag--' + statusTone[status()]">{{ statusLabel[status()] }}</span>
+          </div>
+          <div class="info-grid">
+            <div>
+              <span class="cap">Customer</span>
+              <strong>{{ customer()?.name ?? '—' }}</strong>
+              @if (customer()?.phone) {
+              <span class="info-line"
+                ><ion-icon name="call-outline" aria-hidden="true" /><a [href]="'tel:' + customer()!.phone"
+                  >{{ customer()!.phone }}</a
+                ></span
+              >
+              }
+              <span class="info-line">{{ ct.place || '—' }}</span>
+            </div>
+            <div>
+              <span class="cap">Period</span>
+              <strong>{{ ct.startDate | day }} – {{ ct.endDate | day }}</strong>
+              <span class="info-line">
+                @if (status() === 'cancelled') { Cancelled } @else if (daysLeft() >= 0) { {{ daysLeft() }} days left }
+                @else { Ended {{ -daysLeft() }} days ago }
+              </span>
+            </div>
+            <div>
+              <span class="cap">Visits</span>
+              <strong>{{ frequency[ct.frequency] }}</strong>
+              <span class="info-line">{{ ct.visits.length }} done</span>
+            </div>
+            <div>
+              <span class="cap">Value</span>
+              <strong class="money">{{ ct.amount | inr }}</strong>
+              <span class="info-line">Before GST</span>
+            </div>
+          </div>
+          <div class="period">
+            <div
+              class="period-bar"
+              [class.warn]="status() === 'expiring'"
+              [class.over]="status() === 'expired'"
+              role="progressbar"
+              aria-label="Contract period elapsed"
+              [attr.aria-valuenow]="elapsed()"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <span [style.width.%]="elapsed()"></span>
+            </div>
+            <div class="period-text">
+              <span>{{ ct.startDate | day }}</span>
+              <span>{{ elapsed() }}% of the period gone</span>
+              <span>{{ ct.endDate | day }}</span>
+            </div>
+          </div>
+          @if (ct.notes) {
+          <p class="small text-2">{{ ct.notes }}</p>
+          }
+        </section>
+
+        <!-- Next visit -->
+        @if (!ct.cancelled) {
+        <section class="panel" aria-labelledby="next-title">
+          <div class="panel-head">
+            <h2 id="next-title">Next visit</h2>
+          </div>
+          @if (ct.nextVisit) {
+          <div class="next-date">
+            {{ ct.nextVisit | day }} @if (ct.nextVisit < todayIso) {
+            <span class="tag tag--danger">Overdue</span>
+            }
+          </div>
+          } @else {
+          <p class="muted small">No more visits fall inside this contract.</p>
+          }
+          <div class="actions-row section">
+            @if (visitJob(); as job) {
+            <ion-button fill="outline" [routerLink]="['/jobs', job.id]">
+              <ion-icon slot="start" name="calendar-outline" />
+              Open visit job {{ job.jobNo }}
+            </ion-button>
+            } @else if (ct.nextVisit) {
+            <ion-button (click)="scheduleVisit()">
+              <ion-icon slot="start" name="calendar-outline" />
+              Schedule visit
+            </ion-button>
+            }
+            <ion-button fill="outline" (click)="whatsapp()">
+              <ion-icon slot="start" name="logo-whatsapp" />
+              WhatsApp reminder
+            </ion-button>
+          </div>
+          @if (visitJob()) {
+          <p class="muted small">The visit is logged here when its job is marked completed.</p>
+          } @else if (ct.nextVisit) {
+          <form class="done-form" (ngSubmit)="markDone()" aria-label="Log a visit">
+            <ion-input
+              name="doneDate"
+              type="date"
+              label="Visit done on"
+              labelPlacement="stacked"
+              fill="outline"
+              [max]="todayIso"
+              [(ngModel)]="doneDate"
+            />
+            <ion-button type="submit" fill="outline">
+              <ion-icon slot="start" name="checkmark-outline" />
+              Mark done
+            </ion-button>
+          </form>
+          }
+        </section>
+        }
+
+        <!-- Visit history -->
+        <section class="panel flush" aria-labelledby="visits-title">
+          <div class="panel-head">
+            <h2 id="visits-title">Visit history</h2>
+          </div>
+          <div class="row-list">
+            @for (v of visits(); track $index) {
+            <div class="row">
+              <span class="avatar success" aria-hidden="true"><ion-icon name="checkmark-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">{{ v.date | day }}</span>
+                <span class="row-sub">
+                  @if (v.jobId) {
+                  <a [routerLink]="['/jobs', v.jobId]">{{ v.jobNo }}</a>{{ v.text ? ' · ' : '' }} }{{ v.text }}
+                </span>
+              </span>
+            </div>
+            } @empty {
+            <p class="muted small pad">No visits logged yet.</p>
+            }
+          </div>
+        </section>
+      </div>
+
+      <aside class="stack">
+        <!-- Invoices -->
+        <section class="panel flush" aria-labelledby="inv-title">
+          <div class="panel-head">
+            <h2 id="inv-title">Invoices</h2>
+            <ion-button fill="clear" size="small" routerLink="/billing/invoices/new" [queryParams]="{ amcId: ct.id }">
+              <ion-icon slot="start" name="add" />
+              Create invoice
+            </ion-button>
+          </div>
+          <div class="row-list">
+            @for (inv of invoices(); track inv.id) {
+            <a class="row" [routerLink]="['/billing/invoices', inv.id]">
+              <span class="avatar neutral" aria-hidden="true"><ion-icon name="document-text-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">{{ inv.invoiceNo }}</span>
+                <span class="row-sub">{{ inv.date | day }}</span>
+              </span>
+              <span class="row-end">
+                <span class="money">{{ inv.total | inr }}</span>
+                <span class="row-sub"
+                  ><span [class]="'tag tag--' + invTone[billing.status(inv)]"
+                    >{{ invStatus[billing.status(inv)] }}</span
+                  ></span
+                >
+              </span>
+            </a>
+            } @empty {
+            <p class="muted small pad">No invoice raised for this contract yet.</p>
+            }
+          </div>
+        </section>
+
+        <!-- Renewal -->
+        @if (canRenew() || renewal() || renewedFrom()) {
+        <section class="panel" aria-labelledby="renew-title">
+          <div class="panel-head">
+            <h2 id="renew-title">Renewal</h2>
+          </div>
+          @if (renewal(); as r) {
+          <p class="small">
+            Renewed as <a [routerLink]="['/amc', r.id]">{{ r.contractNo }}</a> ({{ r.startDate | day }} – {{ r.endDate |
+            day }}).
+          </p>
+          } @else if (canRenew()) {
+          <form class="renew-form" (ngSubmit)="renew()" aria-label="Renew contract">
+            <p class="muted small">
+              {{ status() === 'expired' ? 'This contract has ended.' : 'This contract ends within 30 days.' }} A renewal
+              keeps the same coverage, length and visit frequency.
+            </p>
+            <ion-input
+              name="renewAmount"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              label="Renewal amount ₹"
+              labelPlacement="stacked"
+              fill="outline"
+              [placeholder]="ct.amount + ''"
+              [(ngModel)]="renewAmount"
+            />
+            <ion-button type="submit" color="secondary">
+              <ion-icon slot="start" name="refresh-outline" />
+              Renew contract
+            </ion-button>
+          </form>
+          } @if (renewedFrom(); as prev) {
+          <p class="small">Renews <a [routerLink]="['/amc', prev.id]">{{ prev.contractNo }}</a>.</p>
+          }
+        </section>
+        }
+      </aside>
+    </div>
+  </div>
+  } @else {
+  <app-empty-state icon="shield-checkmark-outline" title="Contract not found" message="It may have been deleted.">
+    <ion-button routerLink="/amc">Back to contracts</ion-button>
+  </app-empty-state>
+  }
+</ion-content>

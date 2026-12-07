@@ -1,0 +1,42 @@
+.intro {
+  margin: 0 4px 12px;
+  font-size: 14px;
+}
+
+.pad {
+  padding: 0 16px 16px;
+}
+
+.data-table {
+  tbody th {
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .left {
+    text-align: left;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  .print-only {
+    display: block;
+  }
+
+  .print-head {
+    margin-bottom: 12px;
+
+    strong {
+      display: block;
+      font-size: 18px;
+    }
+  }
+
+  .panel {
+    break-inside: avoid;
+  }
+}

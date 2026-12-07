@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BoreTrack</string>
+    <string name="title_activity_main">BoreTrack</string>
+    <string name="package_name">com.boretrack.app</string>
+    <string name="custom_url_scheme">com.boretrack.app</string>
+</resources>

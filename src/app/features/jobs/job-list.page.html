@@ -1,0 +1,241 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Jobs</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="exportCsv()" aria-label="Export jobs as CSV">
+        <ion-icon slot="icon-only" name="download-outline" />
+      </ion-button>
+      <ion-button routerLink="/jobs/new" fill="solid" color="secondary" class="desktop-only">
+        <ion-icon slot="start" name="add" />
+        New job
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <div class="kpi-grid">
+      <app-stat-card
+        label="In pipeline"
+        [value]="kpi().pipeline + ''"
+        icon="funnel-outline"
+        tone="accent"
+        hint="Inquiry, quotation, approved"
+      />
+      <app-stat-card label="Scheduled today" [value]="kpi().today + ''" icon="calendar-outline" tone="primary" />
+      <app-stat-card label="In progress" [value]="kpi().inProgress + ''" icon="hammer-outline" tone="warning" />
+      <app-stat-card
+        label="Unassigned"
+        [value]="kpi().unassigned + ''"
+        icon="alert-circle-outline"
+        [tone]="kpi().unassigned ? 'danger' : 'success'"
+        hint="Approved or booked, no technician"
+      />
+    </div>
+
+    <div class="toolbar-row filters section">
+      <ion-searchbar
+        placeholder="Search job no, customer, place"
+        [debounce]="150"
+        [value]="query()"
+        (ionInput)="query.set($any($event).detail.value ?? '')"
+      />
+      <ion-select
+        aria-label="Service type"
+        interface="popover"
+        fill="outline"
+        [value]="type()"
+        (ionChange)="type.set($event.detail.value)"
+      >
+        <ion-select-option value="all">All work types</ion-select-option>
+        @for (t of serviceTypes; track t[0]) {
+        <ion-select-option [value]="t[0]">{{ t[1] }}</ion-select-option>
+        }
+      </ion-select>
+      <ion-select
+        aria-label="Technician"
+        interface="popover"
+        fill="outline"
+        [value]="technicianId()"
+        (ionChange)="technicianId.set($event.detail.value)"
+      >
+        <ion-select-option value="all">All technicians</ion-select-option>
+        <ion-select-option value="none">Not assigned</ion-select-option>
+        @for (e of svc.technicians(); track e.id) {
+        <ion-select-option [value]="e.id">{{ e.name }}</ion-select-option>
+        }
+      </ion-select>
+      <ion-select
+        aria-label="Priority"
+        interface="popover"
+        fill="outline"
+        [value]="priority()"
+        (ionChange)="priority.set($event.detail.value)"
+      >
+        <ion-select-option value="all">Any priority</ion-select-option>
+        @for (p of priorities; track p[0]) {
+        <ion-select-option [value]="p[0]">{{ p[1] }}</ion-select-option>
+        }
+      </ion-select>
+    </div>
+
+    <div class="view-row">
+      <div class="chip-row" role="group" aria-label="View">
+        <button
+          type="button"
+          class="chip"
+          [class.chip--on]="viewMode() === 'board'"
+          [attr.aria-pressed]="viewMode() === 'board'"
+          (click)="setView('board')"
+        >
+          Board
+        </button>
+        <button
+          type="button"
+          class="chip"
+          [class.chip--on]="viewMode() === 'list'"
+          [attr.aria-pressed]="viewMode() === 'list'"
+          (click)="setView('list')"
+        >
+          List
+        </button>
+      </div>
+      @if (filtersOn()) {
+      <ion-button fill="clear" size="small" (click)="clearFilters()">Clear filters</ion-button>
+      }
+    </div>
+
+    @if (!svc.jobs().length) {
+    <section class="panel section">
+      <app-empty-state
+        icon="construct-outline"
+        title="No jobs yet"
+        message="Log every call as a job: inquiry, quotation, crew visit, invoice and payment on one card."
+      >
+        <ion-button routerLink="/jobs/new" color="secondary">
+          <ion-icon slot="start" name="add" />
+          New job
+        </ion-button>
+      </app-empty-state>
+    </section>
+    } @else if (viewMode() === 'board') {
+    <!-- Board: one column per stage -->
+    <div class="board section" role="list" aria-label="Jobs by stage">
+      @for (col of columns(); track col.stage) {
+      <section class="board-col" role="listitem" [attr.aria-label]="stageLabel[col.stage] + ', ' + col.total + ' jobs'">
+        <header class="board-col-head">
+          <span class="dot" [style.--dot]="stageColor[col.stage]" aria-hidden="true"></span>
+          {{ stageLabel[col.stage] }}
+          <span class="count">{{ col.total }}</span>
+        </header>
+        <div class="board-cards">
+          @for (j of col.jobs; track j.id) {
+          <a class="job-card" [routerLink]="['/jobs', j.id]" [style.--stage]="stageColor[j.stage]">
+            <span class="job-no">
+              {{ j.jobNo }} @if (j.priority !== 'normal') {
+              <span [class]="'tag tag--' + priorityTone[j.priority]">{{ priorityLabel[j.priority] }}</span>
+              }
+            </span>
+            <span class="job-who">{{ j.customerId | lookup: 'parties' }}</span>
+            <span class="job-meta">
+              <span><ion-icon name="location-outline" aria-hidden="true" />{{ j.place || '—' }}</span>
+              @if (j.scheduledDate) {
+              <span><ion-icon name="calendar-outline" aria-hidden="true" />{{ j.scheduledDate | day }}</span>
+              } @if (j.technicianId) {
+              <span
+                ><ion-icon name="person-outline" aria-hidden="true" />{{ j.technicianId | lookup: 'employees' }}</span
+              >
+              }
+            </span>
+            <span class="job-type">{{ serviceLabel[j.serviceType] }}</span>
+            <span class="job-foot">
+              <span class="money">{{ svc.value(j) | inr }}</span>
+              @if (j.stage === 'completed') {
+              <button type="button" class="next-btn" (click)="raiseInvoice($event, j)">Raise invoice</button>
+              } @else if (j.stage !== 'invoiced' && j.stage !== 'paid') {
+              <button
+                type="button"
+                class="next-btn"
+                (click)="advance($event, j)"
+                [attr.aria-label]="'Move ' + j.jobNo + ' to ' + stageLabel[nextStage(j.stage)!]"
+              >
+                → {{ stageLabel[nextStage(j.stage)!] }}
+              </button>
+              }
+            </span>
+          </a>
+          } @empty {
+          <p class="board-empty">No jobs</p>
+          } @if (col.more > 0) {
+          <button type="button" class="more-link" (click)="showAllPaid()">+{{ col.more }} more paid jobs</button>
+          }
+        </div>
+      </section>
+      }
+    </div>
+    } @else {
+    <!-- List -->
+    <div class="chip-row section" role="group" aria-label="Stage">
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="stageFilter() === 'all'"
+        [attr.aria-pressed]="stageFilter() === 'all'"
+        (click)="stageFilter.set('all')"
+      >
+        All
+      </button>
+      @for (s of stages; track s) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="stageFilter() === s"
+        [attr.aria-pressed]="stageFilter() === s"
+        (click)="stageFilter.set(s)"
+      >
+        {{ stageLabel[s] }}
+      </button>
+      }
+    </div>
+
+    <section class="panel flush section" aria-label="Jobs">
+      @if (listRows().length) {
+      <div class="row-list">
+        @for (j of listRows(); track j.id) {
+        <a class="row" [routerLink]="['/jobs', j.id]">
+          <span class="avatar" aria-hidden="true"><ion-icon [name]="serviceIcon[j.serviceType]" /></span>
+          <span class="row-main">
+            <span class="row-title">
+              {{ j.customerId | lookup: 'parties' }} @if (j.priority !== 'normal') {
+              <span [class]="'tag tag--' + priorityTone[j.priority]">{{ priorityLabel[j.priority] }}</span>
+              }
+            </span>
+            <span class="row-sub">
+              {{ j.jobNo }} · {{ serviceLabel[j.serviceType] }} · {{ j.place }} @if (j.scheduledDate) { · {{
+              j.scheduledDate | day }} } @if (j.technicianId) { · {{ j.technicianId | lookup: 'employees' }} }
+            </span>
+          </span>
+          <span class="row-end">
+            <span class="money">{{ svc.value(j) | inr }}</span>
+            <span class="row-sub"
+              ><span [class]="'tag tag--' + stageTone[j.stage]">{{ stageLabel[j.stage] }}</span></span
+            >
+          </span>
+        </a>
+        }
+      </div>
+      } @else {
+      <app-empty-state
+        icon="construct-outline"
+        title="No jobs here"
+        message="Nothing matches this stage and filter. Try another stage or clear the filters."
+      />
+      }
+    </section>
+    }
+  </div>
+</ion-content>

@@ -1,0 +1,405 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="listHref()" text="" />
+    </ion-buttons>
+    <ion-title>{{ docNo() || (kind() === 'invoice' ? 'Invoice' : 'Quotation') }}</ion-title>
+    @if (doc()) {
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="editLink()" [attr.aria-label]="'Edit ' + docNo()">
+        <ion-icon slot="icon-only" name="create-outline" />
+      </ion-button>
+      <ion-button (click)="remove()" color="danger" [attr.aria-label]="'Delete ' + docNo()">
+        <ion-icon slot="icon-only" name="trash-outline" />
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (doc(); as d) {
+  <div class="page-wrap">
+    <div class="detail-layout">
+      <!-- Printable document -->
+      <article class="panel doc print-area" [attr.aria-label]="(invoice() ? 'Tax invoice ' : 'Quotation ') + docNo()">
+        <header class="doc-head">
+          <div>
+            <h1>{{ company().name }}</h1>
+            @if (company().address) {
+            <p>{{ company().address }}</p>
+            }
+            <p>
+              {{ company().phone }}@if (company().gstin) { · GSTIN {{ company().gstin }} } @if (company().state) { · {{
+              company().state }} }
+            </p>
+          </div>
+          <div class="doc-title">
+            <span class="doc-kind">{{ invoice() ? 'Tax invoice' : 'Quotation' }}</span>
+            <strong>{{ docNo() }}</strong>
+            <span>{{ d.date | day }}</span>
+            <span>
+              @if (invoice(); as inv) {
+              <span [class]="'tag tag--' + invoiceTone[svc.status(inv)]">{{ invoiceStatus[svc.status(inv)] }}</span>
+              } @if (quote(); as q) {
+              <span [class]="'tag tag--' + quoteTone[q.status]">{{ quoteStatus[q.status] }}</span>
+              }
+            </span>
+          </div>
+        </header>
+
+        <div class="doc-parties">
+          <div>
+            <span class="cap">{{ invoice() ? 'Bill to' : 'Prepared for' }}</span>
+            <strong>{{ customer()?.name ?? '—' }}</strong>
+            @if (customer()?.place) {
+            <span>{{ customer()?.place }}</span>
+            } @if (customer()?.phone) {
+            <span>{{ customer()?.phone }}</span>
+            } @if (customer()?.gstin) {
+            <span>GSTIN {{ customer()?.gstin }}</span>
+            }
+          </div>
+          <div class="right">
+            @if (job(); as j) {
+            <span class="cap">Job ref</span>
+            <strong>{{ j.jobNo }}</strong>
+            } @if (invoice()?.dueDate) {
+            <span>Due by {{ invoice()!.dueDate | day }}</span>
+            } @if (quote()?.validUntil) {
+            <span>Valid until {{ quote()!.validUntil | day }}</span>
+            }
+            <span
+              >Place of supply: {{ d.interState ? 'Inter-state — IGST' : company().state || 'Within the state' }}</span
+            >
+          </div>
+        </div>
+
+        <div class="data-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th scope="col" class="hide-sm">#</th>
+                <th scope="col">Description</th>
+                <th scope="col">Qty</th>
+                <th scope="col">Rate</th>
+                <th scope="col">GST</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of d.lines; track $index; let i = $index) {
+              <tr>
+                <td class="hide-sm">{{ i + 1 }}</td>
+                <td>
+                  {{ l.description }} @if (l.hsn) {
+                  <small>HSN/SAC {{ l.hsn }}</small>
+                  }
+                </td>
+                <td>{{ l.qty | num }}{{ l.unit ? ' ' + l.unit : '' }}</td>
+                <td>{{ l.rate | rupee }}</td>
+                <td>{{ l.gstRate }}%</td>
+                <td>{{ l.qty * l.rate | rupee }}</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="doc-bottom">
+          <div class="doc-side">
+            <p class="words">{{ words() }}</p>
+            @if (invoice()) { @if (upi()) {
+            <div>
+              <span class="cap">Scan to pay by UPI</span>
+              <app-upi-qr [link]="upi()" [label]="company().upiId" />
+            </div>
+            } @else if (!company().upiId) {
+            <p class="hint no-print">
+              Add your UPI ID in <a routerLink="/settings">Settings → Company</a> to print a pay QR on invoices.
+            </p>
+            } } @if (company().bankAccount) {
+            <p>
+              <span class="cap">Bank transfer</span>
+              {{ company().bankName }} · A/c {{ company().bankAccount }}@if (company().ifsc) { · IFSC {{ company().ifsc
+              }} }
+            </p>
+            } @if (d.notes) {
+            <p><span class="cap">Notes</span>{{ d.notes }}</p>
+            } @if (settings().invoiceTerms) {
+            <p class="hint"><span class="cap">Terms</span>{{ settings().invoiceTerms }}</p>
+            }
+          </div>
+
+          <div class="doc-totals">
+            <dl class="kv">
+              <dt>Taxable value</dt>
+              <dd>{{ d.taxable | rupee }}</dd>
+              @if (d.interState) {
+              <dt>IGST{{ singleRate() !== null ? ' @ ' + singleRate() + '%' : '' }}</dt>
+              <dd>{{ d.igst | rupee }}</dd>
+              } @else {
+              <dt>CGST{{ singleRate() !== null ? ' @ ' + singleRate()! / 2 + '%' : '' }}</dt>
+              <dd>{{ d.cgst | rupee }}</dd>
+              <dt>SGST{{ singleRate() !== null ? ' @ ' + singleRate()! / 2 + '%' : '' }}</dt>
+              <dd>{{ d.sgst | rupee }}</dd>
+              } @if (d.roundOff) {
+              <dt>Round off</dt>
+              <dd>{{ roundOffText(d.roundOff) }}</dd>
+              }
+              <dt class="total">{{ invoice() ? 'Invoice total' : 'Quotation total' }}</dt>
+              <dd class="total">{{ d.total | rupee }}</dd>
+              @if (invoice(); as inv) {
+              <dt>Received</dt>
+              <dd class="pos">{{ svc.received(inv) | rupee }}</dd>
+              <dt><strong>Balance due</strong></dt>
+              <dd>
+                <strong>{{ svc.balance(inv) | rupee }}</strong>
+              </dd>
+              }
+            </dl>
+
+            @if (tax(); as t) { @if (t.byRate.length) {
+            <p class="cap summary-label" id="tax-sum">Tax summary</p>
+            <table class="tax-summary" aria-labelledby="tax-sum">
+              <thead>
+                <tr>
+                  <th scope="col">Rate</th>
+                  <th scope="col">Taxable</th>
+                  @if (d.interState) {
+                  <th scope="col">IGST</th>
+                  } @else {
+                  <th scope="col">CGST</th>
+                  <th scope="col">SGST</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of t.byRate; track r.gstRate) {
+                <tr>
+                  <td>{{ r.gstRate }}%</td>
+                  <td>{{ r.taxable | rupee }}</td>
+                  @if (d.interState) {
+                  <td>{{ r.tax | rupee }}</td>
+                  } @else {
+                  <td>{{ r.tax / 2 | rupee }}</td>
+                  <td>{{ r.tax / 2 | rupee }}</td>
+                  }
+                </tr>
+                }
+              </tbody>
+            </table>
+            } }
+          </div>
+        </div>
+
+        <p class="doc-foot">
+          This is a computer-generated {{ invoice() ? 'invoice' : 'quotation' }}. Thank you for your business — {{
+          company().name }}.
+        </p>
+      </article>
+
+      <!-- Side: status, payments, actions -->
+      <aside class="stack no-print">
+        @if (invoice(); as inv) {
+        <section class="panel status-card" aria-label="Payment status">
+          <span [class]="'tag tag--' + invoiceTone[svc.status(inv)]">{{ invoiceStatus[svc.status(inv)] }}</span>
+          <div class="due">
+            <span>Balance due</span>
+            <strong>{{ svc.balance(inv) | rupee }}</strong>
+          </div>
+          @if (svc.balance(inv) > 0 && !showPay()) {
+          <ion-button expand="block" color="secondary" (click)="openPay()">
+            <ion-icon slot="start" name="wallet-outline" />
+            Receive payment
+          </ion-button>
+          } @if (showPay()) {
+          <form class="form-grid" (ngSubmit)="receive()" aria-label="Receive payment">
+            <ion-input
+              name="amount"
+              type="number"
+              inputmode="decimal"
+              label="Amount ₹"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="pay.amount"
+              required
+            />
+            <ion-select
+              name="acc"
+              label="Received into"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              [(ngModel)]="pay.accountId"
+            >
+              @for (a of accounts(); track a.id) {
+              <ion-select-option [value]="a.id">{{ a.name }}</ion-select-option>
+              }
+            </ion-select>
+            <ion-input
+              name="date"
+              type="date"
+              label="Date"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="pay.date"
+            />
+            <ion-input
+              name="note"
+              label="Note (optional)"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="pay.note"
+            />
+            <div class="pay-actions">
+              <ion-button fill="clear" color="medium" (click)="showPay.set(false)">Cancel</ion-button>
+              <ion-button type="submit">Save payment</ion-button>
+            </div>
+          </form>
+          }
+          <div class="actions-row">
+            <ion-button fill="outline" (click)="whatsapp()">
+              <ion-icon slot="start" name="logo-whatsapp" />
+              WhatsApp
+            </ion-button>
+            <ion-button fill="outline" (click)="share()">
+              <ion-icon slot="start" name="share-social-outline" />
+              Share
+            </ion-button>
+            <ion-button fill="outline" (click)="print()">
+              <ion-icon slot="start" name="print-outline" />
+              Print
+            </ion-button>
+          </div>
+        </section>
+
+        <section class="panel flush" aria-labelledby="pay-title">
+          <div class="panel-head">
+            <h2 id="pay-title">Payments</h2>
+          </div>
+          <div class="row-list">
+            @for (p of payments(); track p.id) {
+            <div class="row">
+              <span class="avatar success" aria-hidden="true"><ion-icon name="wallet-outline" /></span>
+              <span class="row-main">
+                <span class="row-title money">{{ p.amount | rupee }}</span>
+                <span class="row-sub"
+                  >{{ p.date | day }} · {{ p.accountId | lookup: 'accounts' }}{{ p.note ? ' · ' + p.note : '' }}</span
+                >
+              </span>
+              <ion-button
+                fill="clear"
+                color="medium"
+                size="small"
+                (click)="deletePayment(p.id)"
+                [attr.aria-label]="'Delete payment of ' + p.amount"
+              >
+                <ion-icon slot="icon-only" name="trash-outline" />
+              </ion-button>
+            </div>
+            } @empty {
+            <p class="muted small pad">No payments yet.</p>
+            }
+          </div>
+        </section>
+        } @if (quote(); as q) {
+        <section class="panel status-card" aria-label="Quotation status">
+          <span [class]="'tag tag--' + quoteTone[q.status]">{{ quoteStatus[q.status] }}</span>
+          <div class="due">
+            <span>Quotation total</span>
+            <strong>{{ q.total | rupee }}</strong>
+          </div>
+          <div class="actions-row" role="group" aria-label="Set status">
+            @for (a of quoteActions; track a.status) {
+            <ion-button
+              size="small"
+              [fill]="q.status === a.status ? 'solid' : 'outline'"
+              [disabled]="q.status === a.status"
+              (click)="setStatus(a.status)"
+            >
+              <ion-icon slot="start" [name]="a.icon" />
+              {{ a.label }}
+            </ion-button>
+            }
+          </div>
+          @if (converted(); as inv) {
+          <ion-button expand="block" fill="outline" [routerLink]="['/billing/invoices', inv.id]">
+            <ion-icon slot="start" name="document-text-outline" />
+            Invoiced as {{ inv.invoiceNo }}
+          </ion-button>
+          } @else if (q.status !== 'declined') {
+          <ion-button
+            expand="block"
+            color="secondary"
+            routerLink="/billing/invoices/new"
+            [queryParams]="{ quoteId: q.id }"
+          >
+            <ion-icon slot="start" name="arrow-forward-outline" />
+            Convert to invoice
+          </ion-button>
+          }
+          <div class="actions-row">
+            <ion-button fill="outline" (click)="whatsapp()">
+              <ion-icon slot="start" name="logo-whatsapp" />
+              WhatsApp
+            </ion-button>
+            <ion-button fill="outline" (click)="share()">
+              <ion-icon slot="start" name="share-social-outline" />
+              Share
+            </ion-button>
+            <ion-button fill="outline" (click)="print()">
+              <ion-icon slot="start" name="print-outline" />
+              Print
+            </ion-button>
+          </div>
+        </section>
+        } @if (job() || contract() || fromQuote()) {
+        <section class="panel flush" aria-labelledby="links-title">
+          <div class="panel-head">
+            <h2 id="links-title">Linked</h2>
+          </div>
+          <div class="row-list">
+            @if (job(); as j) {
+            <a class="row" [routerLink]="['/jobs', j.id]">
+              <span class="avatar" aria-hidden="true"><ion-icon name="construct-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">Job {{ j.jobNo }}</span>
+                <span class="row-sub">{{ j.place }}</span>
+              </span>
+            </a>
+            } @if (contract(); as c) {
+            <a class="row" [routerLink]="['/amc', c.id]">
+              <span class="avatar success" aria-hidden="true"><ion-icon name="shield-checkmark-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">AMC {{ c.contractNo }}</span>
+                <span class="row-sub">{{ c.coverage }}</span>
+              </span>
+            </a>
+            } @if (fromQuote(); as fq) {
+            <a class="row" [routerLink]="['/billing/quotes', fq.id]">
+              <span class="avatar accent" aria-hidden="true"><ion-icon name="clipboard-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">Quotation {{ fq.quoteNo }}</span>
+                <span class="row-sub">{{ fq.date | day }}</span>
+              </span>
+            </a>
+            }
+          </div>
+        </section>
+        }
+      </aside>
+    </div>
+  </div>
+  } @else {
+  <app-empty-state
+    [icon]="kind() === 'invoice' ? 'document-text-outline' : 'clipboard-outline'"
+    [title]="kind() === 'invoice' ? 'Invoice not found' : 'Quotation not found'"
+    message="It may have been deleted."
+  >
+    <ion-button [routerLink]="'/billing'" [queryParams]="kind() === 'quote' ? { tab: 'quotes' } : {}"
+      >Back to GST billing</ion-button
+    >
+  </app-empty-state>
+  }
+</ion-content>

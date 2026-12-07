@@ -1,0 +1,116 @@
+.summary {
+  display: grid;
+  gap: 14px;
+}
+
+.sum-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.sum-main {
+  flex: 1;
+  min-width: 0;
+
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 13.5px;
+    color: var(--bt-text-3);
+  }
+}
+
+.sum-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.block-text {
+  margin: 14px 0 0;
+  font-size: 14px;
+  white-space: pre-line;
+}
+
+.sched-form {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--bt-border);
+  align-items: end;
+}
+
+.pin-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ion-color-primary);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.end {
+  justify-content: flex-end;
+}
+
+.fin-actions {
+  padding-top: 12px;
+  border-top: 1px solid var(--bt-border);
+}
+
+.note-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  ion-input {
+    flex: 1;
+    --background: var(--bt-surface);
+    --border-radius: 12px;
+    --border-color: var(--bt-border);
+  }
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+.info-grid .tag {
+  margin-top: 4px;
+}
+
+@media (min-width: 640px) {
+  .span-2 {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 599px) {
+  .sum-top {
+    flex-wrap: wrap;
+  }
+
+  .sum-tags {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}

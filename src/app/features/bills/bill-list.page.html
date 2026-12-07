@@ -1,0 +1,105 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Bills</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/bills/new" fill="solid" color="secondary" class="desktop-only">
+        <ion-icon slot="start" name="add" />
+        New bill
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <app-period-filter [(range)]="range" />
+
+    <div class="kpi-grid section">
+      <app-stat-card label="Points" [value]="totals().count + ''" icon="receipt-outline" tone="accent" />
+      <app-stat-card label="Feet drilled" [value]="(totals().feet | num)" icon="arrow-down-outline" tone="primary" />
+      <app-stat-card label="Billed" [value]="(totals().billed | inr)" icon="trending-up-outline" tone="success" />
+      <app-stat-card label="Balance due" [value]="(totals().due | inr)" icon="time-outline" tone="danger" />
+    </div>
+
+    <div class="toolbar-row section">
+      <ion-searchbar
+        placeholder="Search customer, place, agent or bill no."
+        [debounce]="150"
+        (ionInput)="query.set($any($event).detail.value ?? '')"
+      />
+      <ion-select
+        aria-label="Rig"
+        interface="popover"
+        fill="outline"
+        [value]="vehicleId()"
+        (ionChange)="vehicleId.set($event.detail.value)"
+        class="rig-select"
+      >
+        <ion-select-option value="all">All rigs</ion-select-option>
+        @for (v of rigs(); track v.id) {
+        <ion-select-option [value]="v.id">{{ v.name }}</ion-select-option>
+        }
+      </ion-select>
+    </div>
+    <div class="chip-row" role="group" aria-label="Payment status">
+      @for (c of statusChips; track c.key) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="status() === c.key"
+        [attr.aria-pressed]="status() === c.key"
+        (click)="status.set(c.key)"
+      >
+        {{ c.label }}
+      </button>
+      }
+    </div>
+
+    <section class="panel flush section" aria-label="Bills">
+      @if (filtered().length) {
+      <div class="row-list">
+        @for (b of filtered(); track b.id) {
+        <a class="row" [routerLink]="['/bills', b.id]">
+          <span class="avatar accent" aria-hidden="true">{{ rigTag(b.vehicleId) }}</span>
+          <span class="row-main">
+            <span class="row-title">
+              {{ b.customerId | lookup: 'parties' }} @if (b.boreType !== 'new') {
+              <span class="tag">{{ boreType[b.boreType] }}</span>
+              }
+            </span>
+            <span class="row-sub">
+              {{ b.billNo }} · {{ b.date | day }} · {{ b.place }} · <strong class="text-2">{{ b.depthFt }} ft</strong>
+              @if (b.agentId) { · via {{ b.agentId | lookup: 'parties' }} }
+            </span>
+          </span>
+          <span class="row-end">
+            <span class="money">{{ b.total | inr }}</span>
+            <span class="row-sub">
+              @if (svc.status(b) === 'partial') {
+              <span class="tag tag--warning">{{ svc.balance(b) | inr }} due</span>
+              } @else {
+              <span [class]="'tag tag--' + statusTone[svc.status(b)]">{{ statusLabel[svc.status(b)] }}</span>
+              }
+            </span>
+          </span>
+        </a>
+        }
+      </div>
+      } @else {
+      <app-empty-state
+        icon="receipt-outline"
+        title="No bills here"
+        message="Nothing matches this period and filter. Try another period or create a bill for a new point."
+      >
+        <ion-button routerLink="/bills/new" color="secondary">
+          <ion-icon slot="start" name="add" />
+          New bill
+        </ion-button>
+      </app-empty-state>
+      }
+    </section>
+  </div>
+</ion-content>

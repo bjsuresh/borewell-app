@@ -1,0 +1,134 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Site map</ion-title>
+    <ion-buttons slot="end">
+      <span class="tag tag--primary" aria-live="polite"
+        >{{ pinned().length }} {{ pinned().length === 1 ? 'site' : 'sites' }}</span
+      >
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <div class="filters">
+      <div class="filter-line">
+        <span class="filter-label" id="f-layer">Map</span>
+        <div class="chip-row" role="group" aria-labelledby="f-layer">
+          <button
+            type="button"
+            class="chip"
+            [class.chip--on]="layer() === 'street'"
+            [attr.aria-pressed]="layer() === 'street'"
+            (click)="layer.set('street')"
+          >
+            <ion-icon name="map-outline" aria-hidden="true" />Street
+          </button>
+          <button
+            type="button"
+            class="chip"
+            [class.chip--on]="layer() === 'satellite'"
+            [attr.aria-pressed]="layer() === 'satellite'"
+            (click)="layer.set('satellite')"
+          >
+            <ion-icon name="globe-outline" aria-hidden="true" />Satellite
+          </button>
+        </div>
+      </div>
+      <div class="filter-line">
+        <span class="filter-label" id="f-stage">Status</span>
+        <div class="chip-row" role="group" aria-labelledby="f-stage">
+          <button
+            type="button"
+            class="chip"
+            [class.chip--on]="stage() === 'all'"
+            [attr.aria-pressed]="stage() === 'all'"
+            (click)="stage.set('all')"
+          >
+            All
+          </button>
+          @for (s of stages; track s.key) {
+          <button
+            type="button"
+            class="chip"
+            [class.chip--on]="stage() === s.key"
+            [attr.aria-pressed]="stage() === s.key"
+            (click)="stage.set(s.key)"
+          >
+            <span class="dot" [style.--dot]="s.color" aria-hidden="true"></span>{{ s.label }}
+          </button>
+          }
+        </div>
+      </div>
+      <div class="filter-line">
+        <span class="filter-label" id="f-type">Type</span>
+        <div class="chip-row" role="group" aria-labelledby="f-type">
+          <button
+            type="button"
+            class="chip"
+            [class.chip--on]="type() === 'all'"
+            [attr.aria-pressed]="type() === 'all'"
+            (click)="type.set('all')"
+          >
+            All types
+          </button>
+          @for (t of types; track t[0]) {
+          <button
+            type="button"
+            class="chip"
+            [class.chip--on]="type() === t[0]"
+            [attr.aria-pressed]="type() === t[0]"
+            (click)="type.set(t[0])"
+          >
+            {{ t[1] }}
+          </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2 section">
+      <section class="panel flush" aria-labelledby="map-title">
+        <div class="panel-head">
+          <h2 id="map-title">Map</h2>
+          <span class="hint"
+            ><ion-icon name="information-circle-outline" aria-hidden="true" />Map tiles need internet</span
+          >
+        </div>
+        <div #mapEl class="site-map" role="region" aria-label="Map of job sites"></div>
+      </section>
+
+      <section class="panel flush" aria-labelledby="sites-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="sites-title">Sites</h2>
+            <p>Tap a site to show it on the map</p>
+          </div>
+        </div>
+        <div class="sites-list">
+          @for (j of pinned(); track j.id) {
+          <button type="button" class="site" [class.on]="focused() === j.id" (click)="focus(j)">
+            <span class="dot" [style.--dot]="stageColor[j.stage]" aria-hidden="true"></span>
+            <span class="row-main">
+              <span class="row-title">{{ j.customerId | lookup: 'parties' }}</span>
+              <span class="row-sub">{{ j.jobNo }} · {{ j.place || '—' }} · {{ serviceType[j.serviceType] }}</span>
+            </span>
+            <span [class]="'tag tag--' + stageTone[j.stage]">{{ stageLabel[j.stage] }}</span>
+          </button>
+          } @empty {
+          <p class="muted small pad">No pinned sites match these filters.</p>
+          }
+        </div>
+        @if (unpinned() > 0) {
+        <p class="no-pin">
+          {{ unpinned() }} {{ unpinned() === 1 ? 'job has' : 'jobs have' }} no site pin —
+          <a routerLink="/jobs">open a job to pin it</a>.
+        </p>
+        }
+      </section>
+    </div>
+  </div>
+</ion-content>

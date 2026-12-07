@@ -1,0 +1,101 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="editing() ? '/vehicles/' + editing()!.id : '/vehicles'" text="" />
+    </ion-buttons>
+    <ion-title>{{ editing() ? 'Edit ' + editing()!.name : 'Add vehicle' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <form id="vehicle-form" class="page-wrap narrow" (ngSubmit)="save()" aria-label="Vehicle">
+    <fieldset class="panel">
+      <legend class="panel-legend">Vehicle details</legend>
+      <div class="form-grid two">
+        <ion-input
+          name="name"
+          label="Name"
+          labelPlacement="stacked"
+          fill="outline"
+          placeholder="e.g. Rig 3"
+          [(ngModel)]="m.name"
+          required
+        />
+        <ion-input
+          name="regNo"
+          label="Registration number"
+          labelPlacement="stacked"
+          fill="outline"
+          placeholder="AP 39 TB 1234"
+          autocapitalize="characters"
+          [(ngModel)]="m.regNo"
+          required
+        />
+        <ion-select
+          name="kind"
+          label="Type"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [(ngModel)]="m.kind"
+        >
+          @for (k of kinds; track k[0]) {
+          <ion-select-option [value]="k[0]">{{ k[1] }}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select
+          name="status"
+          label="Status"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [(ngModel)]="m.status"
+        >
+          @for (s of statuses; track s[0]) {
+          <ion-select-option [value]="s[0]">{{ s[1] }}</ion-select-option>
+          }
+        </ion-select>
+        <ion-input
+          class="span-all"
+          name="make"
+          label="Make / model"
+          labelPlacement="stacked"
+          fill="outline"
+          placeholder="e.g. PRD 300 on Tata 2518"
+          [(ngModel)]="m.make"
+        />
+        <ion-textarea
+          class="span-all"
+          name="notes"
+          label="Notes"
+          labelPlacement="stacked"
+          fill="outline"
+          [autoGrow]="true"
+          [(ngModel)]="m.notes"
+        />
+
+        @if (!editing() && m.kind === 'rig') {
+        <ion-toggle
+          class="span-all store-toggle"
+          name="createStore"
+          [(ngModel)]="m.createStore"
+          labelPlacement="end"
+          justify="start"
+        >
+          Create a store for bits, rods and pipes carried on this rig
+        </ion-toggle>
+        }
+      </div>
+      <p class="muted small hint">Only drilling rigs appear in bills and count toward footage reports.</p>
+    </fieldset>
+  </form>
+</ion-content>
+
+<ion-footer class="bt-footer">
+  <div class="form-footer">
+    <span class="muted small">{{ editing() ? 'Changes apply everywhere this vehicle appears.' : '' }}</span>
+    <ion-button type="submit" form="vehicle-form" color="secondary" size="large"
+      >{{ editing() ? 'Save changes' : 'Add vehicle' }}</ion-button
+    >
+  </div>
+</ion-footer>

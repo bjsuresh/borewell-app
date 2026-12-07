@@ -1,0 +1,232 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="editing() ? '/jobs/' + editing()!.id : '/jobs'" text="" />
+    </ion-buttons>
+    <ion-title>{{ editing() ? 'Edit ' + editing()!.jobNo : 'New job' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <form id="job-form" class="page-wrap narrow" (ngSubmit)="save()" aria-label="Job">
+    <div class="stack">
+      <!-- Customer & work -->
+      <fieldset class="panel">
+        <legend class="panel-legend">Customer &amp; work</legend>
+        <div class="form-grid two">
+          <ion-select
+            class="span-all"
+            name="customer"
+            label="Customer"
+            labelPlacement="stacked"
+            fill="outline"
+            interface="popover"
+            placeholder="Choose customer"
+            [ngModel]="m.customerId"
+            (ngModelChange)="onCustomer($event)"
+            required
+          >
+            <ion-select-option [value]="NEW_CUSTOMER">+ Add new customer</ion-select-option>
+            @for (c of customers(); track c.id) {
+            <ion-select-option [value]="c.id">{{ c.name }}{{ c.place ? ' · ' + c.place : '' }}</ion-select-option>
+            }
+          </ion-select>
+
+          @if (m.customerId === NEW_CUSTOMER) {
+          <div class="new-customer span-all">
+            <ion-icon name="person-add-outline" aria-hidden="true" />
+            <ion-input
+              name="newName"
+              label="New customer name"
+              labelPlacement="stacked"
+              fill="outline"
+              autocomplete="name"
+              [(ngModel)]="m.newCustomerName"
+              required
+            />
+            <ion-input
+              name="newPhone"
+              label="Phone"
+              labelPlacement="stacked"
+              fill="outline"
+              type="tel"
+              inputmode="tel"
+              autocomplete="tel"
+              [(ngModel)]="m.newCustomerPhone"
+            />
+          </div>
+          }
+
+          <ion-select
+            name="service"
+            label="Work type"
+            labelPlacement="stacked"
+            fill="outline"
+            interface="popover"
+            [(ngModel)]="m.serviceType"
+          >
+            @for (t of serviceTypes; track t[0]) {
+            <ion-select-option [value]="t[0]">{{ t[1] }}</ion-select-option>
+            }
+          </ion-select>
+          <div>
+            <span class="field-label" id="prio-label">Priority</span>
+            <ion-segment name="priority" [(ngModel)]="m.priority" aria-labelledby="prio-label">
+              @for (p of priorities; track p[0]) {
+              <ion-segment-button [value]="p[0]">{{ p[1] }}</ion-segment-button>
+              }
+            </ion-segment>
+          </div>
+
+          <ion-input
+            name="place"
+            label="Village / town"
+            labelPlacement="stacked"
+            fill="outline"
+            autocomplete="address-level2"
+            [(ngModel)]="m.place"
+            required
+          />
+          <ion-input
+            name="address"
+            label="Address / landmark (optional)"
+            labelPlacement="stacked"
+            fill="outline"
+            autocomplete="street-address"
+            [(ngModel)]="m.address"
+          />
+          <ion-textarea
+            class="span-all"
+            name="description"
+            label="What the customer needs"
+            labelPlacement="stacked"
+            fill="outline"
+            [autoGrow]="true"
+            placeholder="e.g. New borewell for 2 acres, expects 600 ft"
+            [(ngModel)]="m.description"
+          />
+          <ion-input
+            name="estimate"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            label="Estimated value ₹"
+            labelPlacement="stacked"
+            fill="outline"
+            helperText="Until a quotation or invoice exists"
+            [(ngModel)]="m.estimate"
+          />
+        </div>
+      </fieldset>
+
+      <!-- Schedule & crew -->
+      <fieldset class="panel">
+        <legend class="panel-legend">Schedule &amp; crew</legend>
+        <div class="form-grid two">
+          <ion-input
+            name="date"
+            type="date"
+            label="Visit date (optional)"
+            labelPlacement="stacked"
+            fill="outline"
+            helperText="Setting a date moves the job to Scheduled"
+            [(ngModel)]="m.scheduledDate"
+          />
+          <ion-select
+            name="technician"
+            label="Technician"
+            labelPlacement="stacked"
+            fill="outline"
+            interface="popover"
+            placeholder="Not assigned"
+            [(ngModel)]="m.technicianId"
+          >
+            <ion-select-option value="">Not assigned</ion-select-option>
+            @for (e of technicians(); track e.id) {
+            <ion-select-option [value]="e.id">
+              {{ e.name }} · {{ e.skills || roleLabel[e.role] }}{{ activeCount().get(e.id) ? ' · ' +
+              activeCount().get(e.id) + ' active' : '' }}
+            </ion-select-option>
+            }
+          </ion-select>
+          @if (needsRig()) {
+          <ion-select
+            name="rig"
+            label="Rig"
+            labelPlacement="stacked"
+            fill="outline"
+            interface="popover"
+            placeholder="Choose rig"
+            [(ngModel)]="m.vehicleId"
+          >
+            <ion-select-option value="">Not decided</ion-select-option>
+            @for (v of rigs(); track v.id) {
+            <ion-select-option [value]="v.id">{{ v.name }} · {{ v.regNo }}</ion-select-option>
+            }
+          </ion-select>
+          }
+        </div>
+      </fieldset>
+
+      <!-- Site pin -->
+      <fieldset class="panel">
+        <legend class="panel-legend">Site pin (GPS)</legend>
+        <div class="pin-row">
+          <ion-input
+            name="lat"
+            type="number"
+            inputmode="decimal"
+            step="any"
+            label="Latitude"
+            labelPlacement="stacked"
+            fill="outline"
+            [(ngModel)]="m.lat"
+          />
+          <ion-input
+            name="lng"
+            type="number"
+            inputmode="decimal"
+            step="any"
+            label="Longitude"
+            labelPlacement="stacked"
+            fill="outline"
+            [(ngModel)]="m.lng"
+          />
+          <ion-button fill="outline" (click)="locate()" [disabled]="locating()">
+            <ion-icon slot="start" name="locate-outline" />
+            {{ locating() ? 'Locating…' : 'Use my location' }}
+          </ion-button>
+        </div>
+        <p class="muted small">
+          Stand at the bore point and tap “Use my location”, or leave it for the technician’s check-in.
+        </p>
+      </fieldset>
+
+      <!-- Notes -->
+      <fieldset class="panel">
+        <legend class="panel-legend">Office notes</legend>
+        <ion-textarea
+          name="notes"
+          label="Notes for the crew (optional)"
+          labelPlacement="stacked"
+          fill="outline"
+          [autoGrow]="true"
+          placeholder='e.g. Carry 7" casing and a spare hammer bit'
+          [(ngModel)]="m.notes"
+        />
+      </fieldset>
+    </div>
+  </form>
+</ion-content>
+
+<ion-footer class="bt-footer">
+  <div class="form-footer">
+    <div>
+      <div class="total-label">Estimated value</div>
+      <div class="total-value">{{ m.estimate || 0 | inr }}</div>
+    </div>
+    <ion-button type="submit" form="job-form" color="secondary" size="large">
+      {{ editing() ? 'Save changes' : 'Create job' }}
+    </ion-button>
+  </div>
+</ion-footer>

@@ -1,0 +1,298 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Inventory</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/inventory/move" aria-label="Move stock">
+        <ion-icon slot="start" name="swap-horizontal-outline" />
+        <span class="desktop-only">Move stock</span>
+      </ion-button>
+      <ion-button routerLink="/inventory/items/new" fill="solid" color="secondary" aria-label="New item">
+        <ion-icon slot="start" name="add" />
+        <span class="desktop-only">New item</span>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <div class="kpi-grid">
+      <app-stat-card label="Items" [value]="kpi().items + ''" icon="cube-outline" tone="primary" />
+      <app-stat-card
+        label="Stock value"
+        [value]="(kpi().value | inr)"
+        hint="At last purchase cost"
+        icon="wallet-outline"
+        tone="success"
+      />
+      <app-stat-card
+        label="Low stock"
+        [value]="kpi().low + ''"
+        icon="alert-circle-outline"
+        [tone]="kpi().low ? 'danger' : 'neutral'"
+      />
+      <app-stat-card label="Stores" [value]="kpi().stores + ''" icon="storefront-outline" tone="accent" />
+    </div>
+
+    <ion-segment class="section tabs" [value]="tab()" (ionChange)="setTab($event.detail.value)">
+      <ion-segment-button value="items">Items</ion-segment-button>
+      <ion-segment-button value="moves">Movements</ion-segment-button>
+      <ion-segment-button value="stores">Stores</ion-segment-button>
+    </ion-segment>
+
+    @switch (tab()) { @case ('items') {
+    <!-- ================= Items ================= -->
+    <div class="toolbar-row section">
+      <ion-searchbar
+        placeholder="Search items"
+        [debounce]="150"
+        [value]="query()"
+        (ionInput)="query.set($any($event).detail.value ?? '')"
+      />
+    </div>
+    <div class="chip-row" role="group" aria-label="Category">
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="category() === 'all'"
+        [attr.aria-pressed]="category() === 'all'"
+        (click)="category.set('all')"
+      >
+        All
+      </button>
+      @for (c of categories(); track c) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="category() === c"
+        [attr.aria-pressed]="category() === c"
+        (click)="category.set(c)"
+      >
+        {{ categoryLabel[c] }}
+      </button>
+      }
+    </div>
+
+    <section class="panel flush section" aria-label="Items">
+      @if (items().length) {
+      <div class="row-list">
+        @for (r of items(); track r.item.id) {
+        <a class="row" [routerLink]="['/inventory/items', r.item.id]">
+          <span class="avatar" [class.danger]="r.low" aria-hidden="true"
+            ><ion-icon [name]="categoryIcon[r.item.category]"
+          /></span>
+          <span class="row-main">
+            <span class="row-title">{{ r.item.name }}</span>
+            <span class="row-sub">
+              {{ categoryLabel[r.item.category] }} · cost {{ r.item.cost | inr }}/{{ r.item.unit }} @if (r.stores > 1) {
+              · in {{ r.stores }} stores }
+            </span>
+          </span>
+          <span class="row-end">
+            <span class="money">{{ r.qty | num }} {{ r.item.unit }}</span>
+            <span class="row-sub">
+              @if (r.low) {
+              <span class="tag tag--danger">Low · min {{ r.item.minStock | num }}</span>
+              } @else {
+              <span class="muted">{{ r.qty * r.item.cost | inr }}</span>
+              }
+            </span>
+          </span>
+        </a>
+        }
+      </div>
+      } @else {
+      <app-empty-state
+        icon="cube-outline"
+        title="No items"
+        message="Add the bits, hammers, rods, casing pipes and oils you keep in stock."
+      >
+        <ion-button routerLink="/inventory/items/new" color="secondary">
+          <ion-icon slot="start" name="add" />
+          New item
+        </ion-button>
+      </app-empty-state>
+      }
+    </section>
+    } @case ('moves') {
+    <!-- ================= Movements ================= -->
+    <div class="toolbar-row section">
+      <ion-searchbar
+        placeholder="Search item or note"
+        [debounce]="150"
+        [value]="query()"
+        (ionInput)="query.set($any($event).detail.value ?? '')"
+      />
+      <ion-button routerLink="/inventory/move" fill="outline">
+        <ion-icon slot="start" name="swap-horizontal-outline" />
+        Record movement
+      </ion-button>
+    </div>
+    <div class="chip-row" role="group" aria-label="Movement type">
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="moveKind() === 'all'"
+        [attr.aria-pressed]="moveKind() === 'all'"
+        (click)="moveKind.set('all')"
+      >
+        All
+      </button>
+      @for (k of moveKinds; track k) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="moveKind() === k"
+        [attr.aria-pressed]="moveKind() === k"
+        (click)="moveKind.set(k)"
+      >
+        {{ moveLabel[k] }}
+      </button>
+      }
+    </div>
+
+    <section class="panel flush section" aria-label="Stock movements">
+      @if (moves().length) {
+      <div class="row-list">
+        @for (t of moves(); track t.id) {
+        <div class="row static">
+          <span class="avatar" [class]="'avatar ' + moveTone[t.kind]" aria-hidden="true"
+            ><ion-icon [name]="moveIcon[t.kind]"
+          /></span>
+          <span class="row-main">
+            <span class="row-title">{{ t.itemId | lookup: 'items' }}</span>
+            <span class="row-sub">
+              {{ t.date | day }} · {{ moveLabel[t.kind] }} · {{ t.warehouseId | lookup: 'warehouses' }} @if (t.kind ===
+              'transfer') { → {{ t.toWarehouseId | lookup: 'warehouses' }} } @if (refLink(t); as link) { ·
+              <a class="ref" [routerLink]="link">{{ t.note || (t.refType === 'bill' ? 'Bill' : 'Order') }}</a>
+              } @else if (t.note) { · {{ t.note }} }
+            </span>
+          </span>
+          <span class="row-end">
+            <span
+              class="money"
+              [class.pos]="t.kind === 'in' || (t.kind === 'adjust' && t.qty > 0)"
+              [class.neg]="t.kind === 'out' || (t.kind === 'adjust' && t.qty < 0)"
+            >
+              {{ signedQty(t) }}
+            </span>
+            @if (!t.refType) {
+            <ion-button
+              fill="clear"
+              color="medium"
+              size="small"
+              (click)="deleteMove(t.id)"
+              aria-label="Delete movement"
+            >
+              <ion-icon slot="icon-only" name="trash-outline" />
+            </ion-button>
+            }
+          </span>
+        </div>
+        }
+      </div>
+      @if (moreMoves() > 0) {
+      <div class="more">
+        <ion-button fill="clear" (click)="moveLimit.set(moveLimit() + 60)"
+          >Show {{ moreMoves() > 60 ? 60 : moreMoves() }} more</ion-button
+        >
+      </div>
+      } } @else {
+      <app-empty-state
+        icon="swap-horizontal-outline"
+        title="No movements"
+        message="Stock in, out, transfers and adjustments will appear here."
+      />
+      }
+    </section>
+    } @case ('stores') {
+    <!-- ================= Stores ================= -->
+    <section class="panel flush section" aria-labelledby="stores-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="stores-title">Stores</h2>
+          <p>The godown and the stock each rig carries</p>
+        </div>
+        @if (!storeFormOpen()) {
+        <ion-button fill="outline" size="small" (click)="newStore()">
+          <ion-icon slot="start" name="add" />
+          Add store
+        </ion-button>
+        }
+      </div>
+
+      @if (storeFormOpen()) {
+      <form class="store-form" (ngSubmit)="saveStore()" aria-label="Store">
+        <div class="form-grid two">
+          <ion-input
+            name="storeName"
+            label="Store name"
+            labelPlacement="stacked"
+            fill="outline"
+            placeholder="e.g. On Rig 3"
+            [(ngModel)]="storeForm.name"
+            required
+          />
+          <ion-select
+            name="storeVehicle"
+            label="Carried on vehicle (optional)"
+            labelPlacement="stacked"
+            fill="outline"
+            interface="popover"
+            [(ngModel)]="storeForm.vehicleId"
+          >
+            <ion-select-option value="">None (fixed store)</ion-select-option>
+            @for (v of vehicles(); track v.id) {
+            <ion-select-option [value]="v.id">{{ v.name }} · {{ v.regNo }}</ion-select-option>
+            }
+          </ion-select>
+        </div>
+        <div class="store-actions">
+          <ion-button fill="clear" color="medium" (click)="storeFormOpen.set(false)">Cancel</ion-button>
+          <ion-button type="submit">{{ storeForm.editingId ? 'Save store' : 'Add store' }}</ion-button>
+        </div>
+      </form>
+      }
+
+      <div class="row-list">
+        @for (s of stores(); track s.store.id) {
+        <div class="row static">
+          <span class="avatar" [class.accent]="!!s.store.vehicleId" aria-hidden="true">
+            <ion-icon [name]="s.store.vehicleId ? 'construct-outline' : 'storefront-outline'" />
+          </span>
+          <span class="row-main">
+            <span class="row-title">{{ s.store.name }}</span>
+            <span class="row-sub">
+              {{ s.store.vehicleId ? 'On ' + (s.store.vehicleId | lookup: 'vehicles') : 'Fixed store' }} · {{ s.count }}
+              items in stock
+            </span>
+          </span>
+          <span class="row-end">
+            <span class="money">{{ s.value | inr }}</span>
+            <span class="row-sub">
+              <ion-button fill="clear" size="small" (click)="editStore(s.store)" aria-label="Edit store">
+                <ion-icon slot="icon-only" name="create-outline" />
+              </ion-button>
+              <ion-button
+                fill="clear"
+                size="small"
+                color="medium"
+                (click)="deleteStore(s.store)"
+                aria-label="Delete store"
+              >
+                <ion-icon slot="icon-only" name="trash-outline" />
+              </ion-button>
+            </span>
+          </span>
+        </div>
+        } @empty {
+        <p class="muted small pad">No stores yet. Add your godown first.</p>
+        }
+      </div>
+    </section>
+    } }
+  </div>
+</ion-content>

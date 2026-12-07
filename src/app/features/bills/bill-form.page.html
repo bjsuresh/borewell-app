@@ -1,0 +1,509 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="editing() ? '/bills/' + editing()!.id : '/bills'" text="" />
+    </ion-buttons>
+    <ion-title>{{ editing() ? 'Edit ' + editing()!.billNo : 'New bill' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <form id="bill-form" class="page-wrap" (ngSubmit)="save()" aria-label="Bill">
+    <div class="form-layout">
+      <div class="form-main">
+        <!-- 1. Point -->
+        <fieldset class="panel">
+          <legend class="panel-legend">Point details</legend>
+          <div class="form-grid two">
+            <ion-input
+              name="date"
+              type="date"
+              label="Date"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="m.date"
+              required
+            />
+            <ion-select
+              name="vehicle"
+              label="Rig"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              [(ngModel)]="m.vehicleId"
+              required
+            >
+              @for (v of rigs(); track v.id) {
+              <ion-select-option [value]="v.id">{{ v.name }} · {{ v.regNo }}</ion-select-option>
+              }
+            </ion-select>
+
+            <ion-select
+              name="customer"
+              label="Customer (bore owner)"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              placeholder="Choose customer"
+              [ngModel]="m.customerId"
+              (ngModelChange)="onCustomer($event)"
+              required
+            >
+              <ion-select-option [value]="NEW_CUSTOMER">+ Add new customer</ion-select-option>
+              @for (c of customers(); track c.id) {
+              <ion-select-option [value]="c.id">{{ c.name }}{{ c.place ? ' · ' + c.place : '' }}</ion-select-option>
+              }
+            </ion-select>
+            <ion-input
+              name="place"
+              label="Village / location"
+              labelPlacement="stacked"
+              fill="outline"
+              autocomplete="address-level2"
+              [(ngModel)]="m.place"
+            />
+
+            @if (m.customerId === NEW_CUSTOMER) {
+            <div class="new-customer span-all">
+              <ion-icon name="person-add-outline" aria-hidden="true" />
+              <ion-input
+                name="newName"
+                label="New customer name"
+                labelPlacement="stacked"
+                fill="outline"
+                autocomplete="name"
+                [(ngModel)]="m.newCustomerName"
+                required
+              />
+              <ion-input
+                name="newPhone"
+                label="Phone"
+                labelPlacement="stacked"
+                fill="outline"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel"
+                [(ngModel)]="m.newCustomerPhone"
+              />
+            </div>
+            }
+
+            <ion-select
+              name="agent"
+              label="Agent (optional)"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              placeholder="No agent"
+              [ngModel]="m.agentId"
+              (ngModelChange)="onAgent($event)"
+            >
+              <ion-select-option value="">No agent</ion-select-option>
+              @for (a of agents(); track a.id) {
+              <ion-select-option [value]="a.id">{{ a.name }}</ion-select-option>
+              }
+            </ion-select>
+            <ion-select
+              name="boreType"
+              label="Work type"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              [(ngModel)]="m.boreType"
+            >
+              @for (t of boreTypes; track t[0]) {
+              <ion-select-option [value]="t[0]">{{ t[1] }}</ion-select-option>
+              }
+            </ion-select>
+
+            @if (m.agentId) {
+            <div class="span-all bill-to">
+              <span class="field-label" id="billto-label">Who pays this bill?</span>
+              <ion-segment name="billTo" [(ngModel)]="m.billTo" aria-labelledby="billto-label">
+                <ion-segment-button value="agent">Agent</ion-segment-button>
+                <ion-segment-button value="customer">Customer</ion-segment-button>
+              </ion-segment>
+            </div>
+            }
+          </div>
+        </fieldset>
+
+        <!-- 2. Drilling -->
+        <fieldset class="panel">
+          <legend class="panel-legend">Drilling</legend>
+          <div class="form-grid two">
+            <ion-input
+              name="depth"
+              type="number"
+              inputmode="numeric"
+              label="Depth drilled (ft)"
+              labelPlacement="stacked"
+              fill="outline"
+              min="0"
+              [(ngModel)]="m.depthFt"
+              required
+            />
+            <ion-select
+              name="diameter"
+              label="Bore diameter"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              [(ngModel)]="m.diameter"
+            >
+              @for (d of diameters; track d) {
+              <ion-select-option [value]="d">{{ d }}"</ion-select-option>
+              }
+            </ion-select>
+          </div>
+
+          <div class="slab-head">
+            <span class="field-label">Step rate</span>
+            <ion-toggle
+              [checked]="editRates()"
+              (ionChange)="editRates.set($event.detail.checked)"
+              labelPlacement="start"
+              class="small"
+              >Edit rates for this bill</ion-toggle
+            >
+          </div>
+
+          @if (editRates()) {
+          <div class="slab-editor">
+            @for (s of m.slabs; track $index; let i = $index) {
+            <div class="slab-edit-row">
+              <ion-input
+                [name]="'sf' + i"
+                type="number"
+                inputmode="numeric"
+                label="From ft"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="s.from"
+              />
+              <ion-input
+                [name]="'st' + i"
+                type="number"
+                inputmode="numeric"
+                label="To ft"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="s.to"
+              />
+              <ion-input
+                [name]="'sr' + i"
+                type="number"
+                inputmode="decimal"
+                label="₹ / ft"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="s.rate"
+              />
+              <ion-button fill="clear" color="medium" (click)="remove(m.slabs, i)" aria-label="Remove slab">
+                <ion-icon slot="icon-only" name="close-circle-outline" />
+              </ion-button>
+            </div>
+            }
+            <div class="slab-actions">
+              <ion-button fill="outline" size="small" (click)="addSlab()"
+                ><ion-icon slot="start" name="add" />Add slab</ion-button
+              >
+              <ion-button fill="clear" size="small" (click)="resetSlabs()">Reset to default rates</ion-button>
+            </div>
+          </div>
+          }
+
+          <table class="slab-table" aria-label="Step-rate breakdown">
+            <thead>
+              <tr>
+                <th scope="col">Slab (ft)</th>
+                <th scope="col">Feet</th>
+                <th scope="col">Rate</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of breakdown.rows; track r.from) {
+              <tr>
+                <td>{{ r.from }}–{{ r.to }}</td>
+                <td>{{ r.feet }}</td>
+                <td>{{ r.rate | inr }}</td>
+                <td>{{ r.amount | inr }}</td>
+              </tr>
+              } @empty {
+              <tr>
+                <td colspan="4" class="muted">Enter the depth to see the slab-wise charge.</td>
+              </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3">Drilling charge</td>
+                <td>{{ breakdown.total | inr }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </fieldset>
+
+        <!-- 3. Casing & extras -->
+        <fieldset class="panel">
+          <legend class="panel-legend">Casing &amp; extras</legend>
+
+          <span class="field-label">Casing pipe</span>
+          <div class="line-editor">
+            @for (l of m.casing; track $index; let i = $index) {
+            <div class="line-row">
+              <ion-input
+                [name]="'cl' + i"
+                label="Casing"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.label"
+              />
+              <ion-input
+                [name]="'cq' + i"
+                type="number"
+                inputmode="decimal"
+                label="Feet"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.qty"
+              />
+              <ion-input
+                [name]="'cr' + i"
+                type="number"
+                inputmode="decimal"
+                label="₹ / ft"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.rate"
+              />
+              <ion-button fill="clear" color="medium" (click)="remove(m.casing, i)" aria-label="Remove casing line">
+                <ion-icon slot="icon-only" name="close-circle-outline" />
+              </ion-button>
+              <span class="line-amount">{{ lineAmount(l) | inr }}</span>
+            </div>
+            }
+            <div class="preset-row">
+              @for (p of settings().casingPresets; track p.label) {
+              <button type="button" class="chip" (click)="addCasing(p)">+ {{ p.label }}</button>
+              }
+              <button type="button" class="chip" (click)="addCasing()">+ Other</button>
+            </div>
+          </div>
+
+          <span class="field-label spaced">Extra charges</span>
+          <div class="line-editor">
+            @for (l of m.extras; track $index; let i = $index) {
+            <div class="line-row">
+              <ion-input
+                [name]="'el' + i"
+                label="Charge"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.label"
+              />
+              <ion-input
+                [name]="'eq' + i"
+                type="number"
+                inputmode="decimal"
+                label="Qty"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.qty"
+              />
+              <ion-input
+                [name]="'er' + i"
+                type="number"
+                inputmode="decimal"
+                label="Rate ₹"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.rate"
+              />
+              <ion-button fill="clear" color="medium" (click)="remove(m.extras, i)" aria-label="Remove charge">
+                <ion-icon slot="icon-only" name="close-circle-outline" />
+              </ion-button>
+              <span class="line-amount">{{ lineAmount(l) | inr }}</span>
+            </div>
+            }
+            <div class="preset-row">
+              @for (p of settings().extraPresets; track p) {
+              <button type="button" class="chip" (click)="addExtra(p)">+ {{ p }}</button>
+              }
+              <button type="button" class="chip" (click)="addExtra()">+ Other</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- 4. Deductions -->
+        <fieldset class="panel">
+          <legend class="panel-legend">Deductions</legend>
+          <div class="form-grid two">
+            @if (m.agentId) {
+            <ion-input
+              name="afl"
+              type="number"
+              inputmode="decimal"
+              label="Agent diesel (litres)"
+              labelPlacement="stacked"
+              fill="outline"
+              helperText="Diesel the agent gave for this point"
+              [(ngModel)]="m.agentFuelLitres"
+            />
+            <ion-input
+              name="afr"
+              type="number"
+              inputmode="decimal"
+              label="Diesel rate ₹ / L"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="m.agentFuelRate"
+            />
+            }
+            <ion-input
+              name="discount"
+              type="number"
+              inputmode="decimal"
+              label="Discount ₹"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="m.discount"
+            />
+            @if (m.agentId && m.billTo === 'customer') {
+            <ion-input
+              name="commission"
+              type="number"
+              inputmode="decimal"
+              label="Agent commission ₹"
+              labelPlacement="stacked"
+              fill="outline"
+              helperText="Owed to the agent; not deducted from this bill"
+              [(ngModel)]="m.agentCommission"
+            />
+            }
+          </div>
+        </fieldset>
+
+        <!-- 5. Stock & notes -->
+        <fieldset class="panel">
+          <legend class="panel-legend">Stock used &amp; notes</legend>
+          <div class="line-editor">
+            @for (s of m.stockUsed; track $index; let i = $index) {
+            <div class="stock-row">
+              <ion-select
+                [name]="'si' + i"
+                label="Item"
+                labelPlacement="stacked"
+                fill="outline"
+                interface="popover"
+                [(ngModel)]="s.itemId"
+              >
+                @for (it of items(); track it.id) {
+                <ion-select-option [value]="it.id">{{ it.name }} ({{ it.unit }})</ion-select-option>
+                }
+              </ion-select>
+              <ion-input
+                [name]="'sq' + i"
+                type="number"
+                inputmode="decimal"
+                label="Qty"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="s.qty"
+              />
+              <ion-button fill="clear" color="medium" (click)="remove(m.stockUsed, i)" aria-label="Remove item">
+                <ion-icon slot="icon-only" name="close-circle-outline" />
+              </ion-button>
+            </div>
+            }
+            <ion-button class="add-line" fill="outline" size="small" (click)="addStock()">
+              <ion-icon slot="start" name="add" />
+              Item taken from rig stock
+            </ion-button>
+          </div>
+          <div class="form-grid two spaced">
+            <ion-input
+              name="yield"
+              label="Water yield"
+              labelPlacement="stacked"
+              fill="outline"
+              placeholder="e.g. 2 inch"
+              [(ngModel)]="m.waterYield"
+            />
+            <ion-textarea
+              name="notes"
+              label="Notes"
+              labelPlacement="stacked"
+              fill="outline"
+              [autoGrow]="true"
+              [(ngModel)]="m.notes"
+            />
+          </div>
+        </fieldset>
+      </div>
+
+      <!-- Summary (sticky on desktop) -->
+      <aside class="form-side">
+        <section class="panel summary" aria-labelledby="sum-title">
+          <h2 id="sum-title">Summary</h2>
+          <dl class="kv">
+            <dt>Drilling · {{ m.depthFt || 0 | num }} ft</dt>
+            <dd>{{ amounts.drillingAmount | inr }}</dd>
+            <dt>Casing</dt>
+            <dd>{{ amounts.casingAmount | inr }}</dd>
+            <dt>Extras</dt>
+            <dd>{{ amounts.extrasAmount | inr }}</dd>
+            @if (amounts.agentFuelAmount) {
+            <dt>Agent diesel</dt>
+            <dd class="neg">− {{ amounts.agentFuelAmount | inr }}</dd>
+            } @if (m.discount) {
+            <dt>Discount</dt>
+            <dd class="neg">− {{ m.discount | inr }}</dd>
+            }
+            <dt class="total">Bill total</dt>
+            <dd class="total">{{ amounts.total | inr }}</dd>
+          </dl>
+
+          @if (!editing()) {
+          <div class="form-grid advance">
+            <ion-input
+              name="advance"
+              type="number"
+              inputmode="decimal"
+              label="Received now ₹"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="m.advance"
+            />
+            <ion-select
+              name="advAcc"
+              label="Into"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              [(ngModel)]="m.advanceAccountId"
+            >
+              @for (a of accounts(); track a.id) {
+              <ion-select-option [value]="a.id">{{ a.name }}</ion-select-option>
+              }
+            </ion-select>
+          </div>
+          }
+        </section>
+      </aside>
+    </div>
+  </form>
+</ion-content>
+
+<ion-footer class="bt-footer">
+  <div class="form-footer">
+    <div>
+      <div class="total-label">Bill total</div>
+      <div class="total-value">{{ amounts.total | inr }}</div>
+    </div>
+    <ion-button type="submit" form="bill-form" color="secondary" size="large"
+      >{{ editing() ? 'Save changes' : 'Save bill' }}</ion-button
+    >
+  </div>
+</ion-footer>

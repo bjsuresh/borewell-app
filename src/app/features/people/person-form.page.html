@@ -1,0 +1,104 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="editing() ? '/people/' + editing()!.id : '/people'" text="" />
+    </ion-buttons>
+    <ion-title>{{ editing() ? 'Edit ' + editing()!.name : 'New person' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (notFound()) {
+  <app-empty-state icon="people-outline" title="Person not found" message="They may have been deleted.">
+    <ion-button routerLink="/people">Back to people</ion-button>
+  </app-empty-state>
+  } @else {
+  <form id="person-form" class="page-wrap narrow" (ngSubmit)="save()" aria-label="Person">
+    <section class="panel">
+      <div class="form-grid two">
+        <div class="span-all">
+          <span class="field-label" id="kind-label">Who are they?</span>
+          <ion-segment name="kind" [(ngModel)]="m.kind" aria-labelledby="kind-label">
+            @for (k of kinds; track k[0]) {
+            <ion-segment-button [value]="k[0]">{{ k[1] }}</ion-segment-button>
+            }
+          </ion-segment>
+        </div>
+
+        <ion-input
+          name="name"
+          label="Name"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="name"
+          class="span-all"
+          [(ngModel)]="m.name"
+          required
+        />
+        <ion-input
+          name="phone"
+          type="tel"
+          inputmode="tel"
+          label="Phone"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="tel"
+          [(ngModel)]="m.phone"
+        />
+        <ion-input
+          name="place"
+          label="Village / town"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="address-level2"
+          [(ngModel)]="m.place"
+        />
+        <ion-input
+          name="gstin"
+          label="GSTIN (optional)"
+          labelPlacement="stacked"
+          fill="outline"
+          maxlength="15"
+          autocapitalize="characters"
+          helperText="Printed on GST invoices for business customers"
+          [(ngModel)]="m.gstin"
+        />
+        <ion-input
+          name="opening"
+          type="number"
+          inputmode="decimal"
+          label="Opening balance ₹"
+          labelPlacement="stacked"
+          fill="outline"
+          helperText="Positive = they owe you. Negative = you owe them."
+          class="span-all"
+          [(ngModel)]="m.openingBalance"
+        />
+        <ion-textarea
+          name="notes"
+          label="Notes"
+          labelPlacement="stacked"
+          fill="outline"
+          [autoGrow]="true"
+          class="span-all"
+          [(ngModel)]="m.notes"
+        />
+      </div>
+    </section>
+  </form>
+  }
+</ion-content>
+
+@if (!notFound()) {
+<ion-footer class="bt-footer">
+  <div class="form-footer">
+    <div>
+      <div class="total-label">{{ editing() ? 'Editing' : 'Adding' }}</div>
+      <div class="total-value small-title">{{ m.name || 'New person' }}</div>
+    </div>
+    <ion-button type="submit" form="person-form" color="secondary" size="large"
+      >{{ editing() ? 'Save changes' : 'Save person' }}</ion-button
+    >
+  </div>
+</ion-footer>
+}

@@ -1,0 +1,55 @@
+.hero-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+
+  ion-button {
+    margin: 0;
+  }
+
+  .hero-ghost {
+    --color: #ffffff;
+    --border-color: rgba(255, 255, 255, 0.55);
+    --background-hover: rgba(255, 255, 255, 0.1);
+  }
+}
+
+.col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+.col > .panel + .panel {
+  margin-top: 0;
+}
+
+.row-title,
+.row-sub {
+  display: block;
+}
+
+.row.static {
+  cursor: default;
+}
+
+.pad {
+  padding: 0 16px 16px;
+}
+
+.notes-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.notes {
+  margin: 0;
+  white-space: pre-line;
+  color: var(--bt-text-2);
+}

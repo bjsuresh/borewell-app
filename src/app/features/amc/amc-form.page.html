@@ -1,0 +1,202 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="editing() ? '/amc/' + editing()!.id : '/amc'" text="" />
+    </ion-buttons>
+    <ion-title>{{ editing() ? 'Edit ' + editing()!.contractNo : 'New AMC contract' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <form id="amc-form" class="page-wrap" (ngSubmit)="save()" aria-label="AMC contract">
+    <div class="form-layout">
+      <div class="stack">
+        <fieldset class="panel">
+          <legend class="panel-legend">Customer &amp; coverage</legend>
+          <div class="form-grid two">
+            <ion-select
+              name="customer"
+              label="Customer"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              placeholder="Choose customer"
+              [ngModel]="m.customerId"
+              (ngModelChange)="onCustomer($event)"
+              required
+            >
+              <ion-select-option [value]="NEW_CUSTOMER">+ Add new customer</ion-select-option>
+              @for (c of customers(); track c.id) {
+              <ion-select-option [value]="c.id">{{ c.name }}{{ c.place ? ' · ' + c.place : '' }}</ion-select-option>
+              }
+            </ion-select>
+            <ion-input
+              name="place"
+              label="Village / location"
+              labelPlacement="stacked"
+              fill="outline"
+              autocomplete="address-level2"
+              [(ngModel)]="m.place"
+            />
+
+            @if (m.customerId === NEW_CUSTOMER) {
+            <div class="new-customer span-all">
+              <ion-icon name="person-add-outline" aria-hidden="true" />
+              <ion-input
+                name="newName"
+                label="New customer name"
+                labelPlacement="stacked"
+                fill="outline"
+                autocomplete="name"
+                [(ngModel)]="m.newCustomerName"
+                required
+              />
+              <ion-input
+                name="newPhone"
+                label="Phone"
+                labelPlacement="stacked"
+                fill="outline"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel"
+                [(ngModel)]="m.newCustomerPhone"
+              />
+            </div>
+            }
+
+            <ion-input
+              class="span-all"
+              name="coverage"
+              label="What is covered"
+              labelPlacement="stacked"
+              fill="outline"
+              placeholder="e.g. 5 HP submersible pump and borewell"
+              [(ngModel)]="m.coverage"
+              required
+            />
+          </div>
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend class="panel-legend">Period &amp; visits</legend>
+          <div class="length">
+            <span class="field-label" id="len-label">Length</span>
+            <div class="chip-row" role="group" aria-labelledby="len-label">
+              @for (n of lengths; track n) {
+              <button
+                type="button"
+                class="chip"
+                [class.chip--on]="lengthOn(n)"
+                [attr.aria-pressed]="lengthOn(n)"
+                (click)="setLength(n)"
+              >
+                {{ n }} months
+              </button>
+              }
+            </div>
+          </div>
+          <div class="form-grid two section">
+            <ion-input
+              name="start"
+              type="date"
+              label="Start date"
+              labelPlacement="stacked"
+              fill="outline"
+              [ngModel]="m.startDate"
+              (ngModelChange)="m.startDate = $event; onDates()"
+              required
+            />
+            <ion-input
+              name="end"
+              type="date"
+              label="End date"
+              labelPlacement="stacked"
+              fill="outline"
+              [ngModel]="m.endDate"
+              (ngModelChange)="m.endDate = $event; onDates()"
+              required
+            />
+            <ion-select
+              name="frequency"
+              label="Service visits"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              [ngModel]="m.frequency"
+              (ngModelChange)="m.frequency = $event; onDates()"
+            >
+              @for (f of frequencies; track f[0]) {
+              <ion-select-option [value]="f[0]">{{ f[1] }}</ion-select-option>
+              }
+            </ion-select>
+            <ion-input
+              name="next"
+              type="date"
+              label="Next visit"
+              labelPlacement="stacked"
+              fill="outline"
+              helperText="Worked out from the start and frequency; change it if needed"
+              [ngModel]="m.nextVisit"
+              (ngModelChange)="onNextVisit($event)"
+            />
+          </div>
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend class="panel-legend">Amount &amp; notes</legend>
+          <div class="form-grid two">
+            <ion-input
+              name="amount"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              label="Contract amount ₹ (before GST)"
+              labelPlacement="stacked"
+              fill="outline"
+              helperText="For the whole period; GST is added on the invoice"
+              [(ngModel)]="m.amount"
+              required
+            />
+            <ion-textarea
+              name="notes"
+              label="Notes (optional)"
+              labelPlacement="stacked"
+              fill="outline"
+              [autoGrow]="true"
+              [(ngModel)]="m.notes"
+            />
+          </div>
+        </fieldset>
+      </div>
+
+      <aside class="form-side">
+        <section class="panel summary" aria-labelledby="sum-title">
+          <div class="panel-head">
+            <h2 id="sum-title">Summary</h2>
+          </div>
+          <dl class="kv">
+            <dt>Visits in period</dt>
+            <dd>{{ visitsInPeriod() }}</dd>
+            <dt>Per visit</dt>
+            <dd>{{ visitsInPeriod() ? ((m.amount ?? 0) / visitsInPeriod() | inr) : '—' }}</dd>
+            <dt class="total">Contract value</dt>
+            <dd class="total">{{ m.amount ?? 0 | inr }}</dd>
+          </dl>
+          <p class="muted small">A warning shows 30 days before the end date so the contract can be renewed in time.</p>
+        </section>
+      </aside>
+    </div>
+  </form>
+</ion-content>
+
+<ion-footer class="bt-footer">
+  <div class="form-footer">
+    <div>
+      <div class="total-label">Contract value</div>
+      <div class="total-value">{{ m.amount ?? 0 | inr }}</div>
+    </div>
+    <ion-button type="submit" form="amc-form" color="secondary" size="large"
+      >{{ editing() ? 'Save changes' : 'Create contract' }}</ion-button
+    >
+  </div>
+</ion-footer>

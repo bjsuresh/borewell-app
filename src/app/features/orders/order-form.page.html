@@ -1,0 +1,202 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="editing() ? '/orders/' + editing()!.id : '/orders'" text="" />
+    </ion-buttons>
+    <ion-title>
+      {{ editing() ? 'Edit ' + editing()!.orderNo : m.kind === 'purchase' ? 'New purchase order' : 'New sales order' }}
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (locked()) {
+  <app-empty-state
+    icon="cart-outline"
+    title="This order can’t be edited"
+    message="Completed and cancelled orders are settled: their stock and balances are already posted."
+  >
+    <ion-button [routerLink]="['/orders', editing()!.id]">Back to order</ion-button>
+  </app-empty-state>
+  } @else {
+  <form id="order-form" class="page-wrap" (ngSubmit)="save()" aria-label="Order">
+    <div class="form-layout">
+      <div class="form-main">
+        <fieldset class="panel">
+          <legend class="panel-legend">Order</legend>
+          @if (!editing()) {
+          <ion-segment
+            class="kind-segment"
+            name="kind"
+            [ngModel]="m.kind"
+            (ngModelChange)="onKind($event)"
+            aria-label="Order type"
+          >
+            <ion-segment-button value="purchase">Purchase</ion-segment-button>
+            <ion-segment-button value="sales">Sales</ion-segment-button>
+          </ion-segment>
+          }
+          <div class="form-grid two">
+            <ion-select
+              name="party"
+              [label]="m.kind === 'purchase' ? 'Vendor' : 'Customer'"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              [placeholder]="m.kind === 'purchase' ? 'Choose vendor' : 'Choose customer'"
+              [(ngModel)]="m.partyId"
+              required
+            >
+              @for (p of parties; track p.id) {
+              <ion-select-option [value]="p.id"
+                >{{ p.name }}{{ p.kind !== 'vendor' && p.kind !== 'customer' ? ' (' + partyKind[p.kind] + ')' : ''
+                }}</ion-select-option
+              >
+              }
+            </ion-select>
+            <ion-input
+              name="date"
+              type="date"
+              label="Order date"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="m.date"
+              required
+            />
+            <ion-select
+              class="span-all"
+              name="store"
+              [label]="m.kind === 'purchase' ? 'Receive into store' : 'Deliver from store'"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              [(ngModel)]="m.warehouseId"
+              required
+            >
+              @for (s of stores(); track s.id) {
+              <ion-select-option [value]="s.id">{{ s.name }}</ion-select-option>
+              }
+            </ion-select>
+          </div>
+          @if (!parties.length) {
+          <p class="muted small hint">
+            No {{ m.kind === 'purchase' ? 'vendors' : 'customers' }} yet. Add one in
+            <a routerLink="/people/new" [queryParams]="{ kind: m.kind === 'purchase' ? 'vendor' : 'customer' }"
+              >People</a
+            >.
+          </p>
+          }
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend class="panel-legend">Items</legend>
+          <div class="line-editor">
+            @for (l of m.lines; track $index; let i = $index) {
+            <div class="order-line">
+              <ion-select
+                [name]="'item' + i"
+                label="Item"
+                labelPlacement="stacked"
+                fill="outline"
+                interface="popover"
+                placeholder="Choose item"
+                [ngModel]="l.itemId"
+                (ngModelChange)="onItem(l, $event)"
+              >
+                @for (it of items(); track it.id) {
+                <ion-select-option [value]="it.id">{{ it.name }}</ion-select-option>
+                }
+              </ion-select>
+              <ion-input
+                [name]="'qty' + i"
+                type="number"
+                inputmode="decimal"
+                [label]="'Qty' + (l.itemId ? ' (' + unitOf(l.itemId) + ')' : '')"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.qty"
+              />
+              <ion-input
+                [name]="'rate' + i"
+                type="number"
+                inputmode="decimal"
+                label="Rate ₹"
+                labelPlacement="stacked"
+                fill="outline"
+                [(ngModel)]="l.rate"
+              />
+              <ion-button
+                fill="clear"
+                color="medium"
+                (click)="removeLine(i)"
+                [disabled]="m.lines.length === 1"
+                aria-label="Remove item"
+              >
+                <ion-icon slot="icon-only" name="close-circle-outline" />
+              </ion-button>
+              <span class="line-amount">
+                @if (l.itemId) {
+                <span class="muted">{{ inStock(l.itemId) | num }} {{ unitOf(l.itemId) }} in store ·</span>
+                } {{ lineAmount(l) | inr }}
+              </span>
+            </div>
+            }
+            <ion-button class="add-line" fill="outline" size="small" (click)="addLine()">
+              <ion-icon slot="start" name="add" />
+              Add item
+            </ion-button>
+          </div>
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend class="panel-legend">Notes</legend>
+          <ion-textarea
+            name="notes"
+            label="Notes (optional)"
+            labelPlacement="stacked"
+            fill="outline"
+            [autoGrow]="true"
+            placeholder="Delivery terms, supplier bill no., etc."
+            [(ngModel)]="m.notes"
+          />
+        </fieldset>
+      </div>
+
+      <aside class="form-side">
+        <section class="panel" aria-labelledby="ord-sum">
+          <h2 id="ord-sum" class="sum-title">Summary</h2>
+          <dl class="kv">
+            <dt>Lines</dt>
+            <dd>{{ m.lines.length }}</dd>
+            <dt class="total">Order total</dt>
+            <dd class="total">{{ total | inr }}</dd>
+          </dl>
+          <p class="muted small hint">
+            {{ m.kind === 'purchase' ? 'Stock is added and the vendor is owed when you mark the order received.' :
+            'Stock is taken out and the customer owes you when you mark the order delivered.' }}
+          </p>
+        </section>
+      </aside>
+    </div>
+  </form>
+  }
+</ion-content>
+
+@if (!locked()) {
+<ion-footer class="bt-footer">
+  <div class="form-footer">
+    <div>
+      <div class="total-label">Order total</div>
+      <div class="total-value">{{ total | inr }}</div>
+    </div>
+    <div class="footer-actions">
+      @if (!editing() || editing()!.status === 'draft') {
+      <ion-button type="button" fill="outline" (click)="save('draft')">Save draft</ion-button>
+      <ion-button type="submit" form="order-form" color="secondary" size="large">Save &amp; confirm</ion-button>
+      } @else {
+      <ion-button type="submit" form="order-form" color="secondary" size="large">Save changes</ion-button>
+      }
+    </div>
+  </div>
+</ion-footer>
+}

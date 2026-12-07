@@ -1,0 +1,257 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Payroll</ion-title>
+    @if (view() === 'staff') {
+    <ion-buttons slot="end">
+      <ion-button routerLink="/payroll/staff/new" fill="solid" color="secondary">
+        <ion-icon slot="start" name="add" />
+        Add staff
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <ion-segment [value]="view()" (ionChange)="setView($event.detail.value)" class="tabs" aria-label="Payroll section">
+      <ion-segment-button value="attendance"><ion-label>Attendance</ion-label></ion-segment-button>
+      <ion-segment-button value="salary"><ion-label>Salary</ion-label></ion-segment-button>
+      <ion-segment-button value="staff"><ion-label>Staff</ion-label></ion-segment-button>
+    </ion-segment>
+
+    @switch (view()) {
+    <!-- ================= Attendance ================= -->
+    @case ('attendance') {
+    <section class="panel section" aria-label="Attendance day">
+      <div class="stepper">
+        <ion-button fill="clear" (click)="shiftDay(-1)" aria-label="Previous day">
+          <ion-icon slot="icon-only" name="chevron-back" />
+        </ion-button>
+        <label class="stepper-label">
+          <strong>{{ dayLabel() }}</strong>
+          <input
+            type="date"
+            [value]="date()"
+            [max]="todayIso"
+            (change)="setDate($any($event.target).value)"
+            aria-label="Attendance date"
+          />
+        </label>
+        <ion-button fill="clear" (click)="shiftDay(1)" [disabled]="isToday()" aria-label="Next day">
+          <ion-icon slot="icon-only" name="chevron-forward" />
+        </ion-button>
+      </div>
+    </section>
+
+    <div class="kpi-grid section">
+      <app-stat-card label="Present" [value]="counts().P + ''" icon="checkmark-circle-outline" tone="success" />
+      <app-stat-card label="Half day" [value]="counts().H + ''" icon="remove-circle-outline" tone="warning" />
+      <app-stat-card label="Absent" [value]="counts().A + ''" icon="close-circle-outline" tone="danger" />
+      <app-stat-card label="Not marked" [value]="counts().none + ''" icon="help-circle-outline" tone="neutral" />
+    </div>
+
+    <section class="panel flush section" aria-labelledby="crew-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="crew-title">Crew</h2>
+          <p>Tap P, H or A. Changes save straight away.</p>
+        </div>
+        @if (staff().length) {
+        <ion-button fill="outline" size="small" (click)="markAllPresent()">
+          <ion-icon slot="start" name="checkmark-done-outline" />
+          Mark all present
+        </ion-button>
+        }
+      </div>
+      @if (staff().length) {
+      <div class="row-list">
+        @for (e of staff(); track e.id) {
+        <div class="row static">
+          <span class="avatar neutral" aria-hidden="true">{{ e.name.charAt(0) }}</span>
+          <span class="row-main">
+            <span class="row-title">{{ e.name }}</span>
+            <span class="row-sub">{{ roles[e.role] }} · {{ e.vehicleId | lookup: 'vehicles' : 'Office' }}</span>
+          </span>
+          <div class="marks" role="radiogroup" [attr.aria-label]="'Attendance for ' + e.name">
+            @for (o of markOptions; track o.key) {
+            <button
+              type="button"
+              role="radio"
+              [class]="'mark mark-' + o.key"
+              [class.on]="marks()[e.id] === o.key"
+              [attr.aria-checked]="marks()[e.id] === o.key"
+              [attr.aria-label]="o.label"
+              [title]="o.label"
+              (click)="mark(e.id, o.key)"
+            >
+              {{ o.key }}
+            </button>
+            }
+          </div>
+        </div>
+        }
+      </div>
+      } @else {
+      <app-empty-state
+        icon="id-card-outline"
+        title="No active staff"
+        message="Add your crew under Staff to start marking attendance."
+      />
+      }
+    </section>
+    }
+
+    <!-- ================= Salary ================= -->
+    @case ('salary') {
+    <section class="panel section" aria-label="Salary month">
+      <div class="stepper">
+        <ion-button fill="clear" (click)="shiftMonth(-1)" aria-label="Previous month">
+          <ion-icon slot="icon-only" name="chevron-back" />
+        </ion-button>
+        <div class="stepper-label">
+          <strong>{{ monthName() }}</strong>
+          <span class="muted small">{{ monthDays() }} days</span>
+        </div>
+        <ion-button fill="clear" (click)="shiftMonth(1)" [disabled]="month() >= currentMonth" aria-label="Next month">
+          <ion-icon slot="icon-only" name="chevron-forward" />
+        </ion-button>
+      </div>
+    </section>
+
+    <div class="kpi-grid section">
+      <app-stat-card label="Earned" [value]="sheetTotals().gross | inr" icon="calendar-outline" tone="primary" />
+      <app-stat-card label="Advances" [value]="sheetTotals().advances | inr" icon="wallet-outline" tone="warning" />
+      <app-stat-card label="Paid" [value]="sheetTotals().paid | inr" icon="checkmark-circle-outline" tone="success" />
+      <app-stat-card label="Still due" [value]="sheetTotals().due | inr" icon="help-circle-outline" tone="danger" />
+    </div>
+
+    <section class="panel flush section" aria-labelledby="sheet-title">
+      <div class="panel-head sheet-head">
+        <div>
+          <h2 id="sheet-title">Salary sheet</h2>
+          <p>Daily staff: wage × days. Monthly staff: salary × days ÷ {{ monthDays() }}. Half days count as ½.</p>
+        </div>
+        <ion-select
+          class="pay-from"
+          label="Pay from"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [value]="payAccountId()"
+          (ionChange)="payAccountId.set($event.detail.value)"
+        >
+          @for (a of accounts(); track a.id) {
+          <ion-select-option [value]="a.id">{{ a.name }}</ion-select-option>
+          }
+        </ion-select>
+      </div>
+
+      @if (sheet().length) {
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Employee</th>
+              <th scope="col">Days</th>
+              <th scope="col">Earned</th>
+              <th scope="col">Advances</th>
+              <th scope="col">Paid</th>
+              <th scope="col">Due</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of sheet(); track r.employee.id) {
+            <tr>
+              <th scope="row" class="who">
+                <strong>{{ r.employee.name }}</strong>
+                <span class="muted small">{{ roles[r.employee.role] }} · {{ payText(r.employee) }}</span>
+              </th>
+              <td>
+                {{ r.payableDays | num }}
+                <span class="muted small days">{{ r.present }}P {{ r.half }}H {{ r.absent }}A</span>
+              </td>
+              <td>{{ r.gross | inr }}</td>
+              <td>{{ r.advances | inr }}</td>
+              <td>{{ r.paid | inr }}</td>
+              <td>
+                @if (r.due > 0) {
+                <strong>{{ r.due | inr }}</strong>
+                } @else {
+                <span class="tag tag--success">Settled</span>
+                }
+              </td>
+              <td class="actions">
+                <ion-button size="small" color="secondary" [disabled]="r.due <= 0" (click)="pay(r)">Pay</ion-button>
+                <ion-button size="small" fill="outline" (click)="advance(r.employee)">Advance</ion-button>
+              </td>
+            </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total</td>
+              <td></td>
+              <td>{{ sheetTotals().gross | inr }}</td>
+              <td>{{ sheetTotals().advances | inr }}</td>
+              <td>{{ sheetTotals().paid | inr }}</td>
+              <td>{{ sheetTotals().due | inr }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      } @else {
+      <app-empty-state
+        icon="wallet-outline"
+        title="No salary for this month"
+        message="Mark attendance and the sheet fills itself."
+      />
+      }
+    </section>
+    }
+
+    <!-- ================= Staff ================= -->
+    @case ('staff') {
+    <section class="panel flush section" aria-label="Staff">
+      @if (employees().length) {
+      <div class="row-list">
+        @for (e of employees(); track e.id) {
+        <a class="row" [routerLink]="['/payroll/staff', e.id, 'edit']">
+          <span class="avatar" [class.neutral]="!e.active" aria-hidden="true">{{ e.name.charAt(0) }}</span>
+          <span class="row-main">
+            <span class="row-title">{{ e.name }}</span>
+            <span class="row-sub"
+              >{{ roles[e.role] }} · {{ e.vehicleId | lookup: 'vehicles' : 'Office' }}{{ e.phone ? ' · ' + e.phone : ''
+              }}</span
+            >
+          </span>
+          <span class="row-end">
+            <span class="money">{{ payText(e) }}</span>
+            <span class="row-sub">
+              <span class="tag" [class.tag--success]="e.active">{{ e.active ? 'Active' : 'Inactive' }}</span>
+            </span>
+          </span>
+        </a>
+        }
+      </div>
+      } @else {
+      <app-empty-state
+        icon="id-card-outline"
+        title="No staff yet"
+        message="Add drillers, operators, helpers and drivers to track attendance and wages."
+      >
+        <ion-button routerLink="/payroll/staff/new" color="secondary">
+          <ion-icon slot="start" name="add" />
+          Add staff
+        </ion-button>
+      </app-empty-state>
+      }
+    </section>
+    } }
+  </div>
+</ion-content>

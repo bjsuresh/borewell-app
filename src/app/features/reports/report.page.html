@@ -1,0 +1,115 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/reports" text="" />
+    </ion-buttons>
+    <ion-title>{{ meta()?.title ?? 'Report' }}</ion-title>
+    @if (view()) {
+    <ion-buttons slot="end">
+      <ion-button (click)="print()">
+        <ion-icon slot="start" name="print-outline" />
+        Print
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (view(); as v) {
+  <div class="page-wrap print-area">
+    <header class="print-only print-head">
+      <strong>{{ company() }}</strong>
+      <span>{{ meta()!.title }} · {{ v.usesPeriod ? periodLabel() : 'As of today' }}</span>
+    </header>
+
+    <p class="intro muted no-print">{{ meta()!.description }}</p>
+
+    @if (v.usesPeriod) {
+    <app-period-filter class="no-print" [(range)]="range" />
+    }
+
+    <div class="kpi-grid section">
+      @for (k of v.kpis; track k.label) {
+      <app-stat-card [label]="k.label" [value]="k.value" [icon]="k.icon" [tone]="k.tone" [hint]="k.hint" />
+      }
+    </div>
+
+    @if (v.chart; as c) {
+    <section class="panel section no-print" aria-labelledby="chart-title">
+      <div class="panel-head">
+        <h2 id="chart-title">At a glance</h2>
+      </div>
+      <app-bar-chart [series]="c.series" [groups]="c.groups" [ariaLabel]="c.label" categoryLabel="Vehicle" />
+    </section>
+    } @for (t of v.tables; track t.title) {
+    <section class="panel flush section" [attr.aria-label]="t.title">
+      <div class="panel-head">
+        <div>
+          <h2>{{ t.title }}</h2>
+          @if (t.caption) {
+          <p>{{ t.caption }}</p>
+          }
+        </div>
+        @if (t.rows.length) {
+        <ion-button fill="outline" size="small" class="no-print" (click)="downloadCsv(t)">
+          <ion-icon slot="start" name="download-outline" />
+          CSV
+        </ion-button>
+        }
+      </div>
+
+      @if (t.rows.length) {
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              @for (c of t.columns; track c.key) {
+              <th scope="col" [class.left]="c.kind === 'text'">{{ c.label }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of t.rows; track $index) {
+            <tr>
+              @for (c of t.columns; track c.key; let first = $first) { @if (first) {
+              <th scope="row">{{ fmt(r[c.key], c.kind) }}</th>
+              } @else if (c.kind === 'flag') {
+              <td>
+                <span class="tag" [class.tag--danger]="r[c.key] === 'Low'" [class.tag--success]="r[c.key] !== 'Low'"
+                  >{{ r[c.key] }}</span
+                >
+              </td>
+              } @else {
+              <td [class.left]="c.kind === 'text'" [class.neg]="isNegative(r[c.key], c.kind)">
+                {{ fmt(r[c.key], c.kind) }}
+              </td>
+              } }
+            </tr>
+            }
+          </tbody>
+          @if (t.totals; as tot) {
+          <tfoot>
+            <tr>
+              @for (c of t.columns; track c.key; let first = $first) {
+              <td [class.left]="c.kind === 'text'" [class.neg]="isNegative(tot[c.key], c.kind)">
+                {{ first ? 'Total' : fmt(tot[c.key], c.kind) }}
+              </td>
+              }
+            </tr>
+          </tfoot>
+          }
+        </table>
+      </div>
+      } @else {
+      <p class="muted small pad">Nothing to show for this period.</p>
+      }
+    </section>
+    }
+  </div>
+  } @else {
+  <app-empty-state icon="pie-chart-outline" title="Report not found" message="Pick a report from the list.">
+    <ion-button routerLink="/reports">All reports</ion-button>
+  </app-empty-state>
+  }
+</ion-content>

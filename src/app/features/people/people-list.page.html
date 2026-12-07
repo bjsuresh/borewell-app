@@ -1,0 +1,92 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>People</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        routerLink="/people/new"
+        [queryParams]="kind() === 'all' ? {} : { kind: kind() }"
+        fill="solid"
+        color="secondary"
+      >
+        <ion-icon slot="start" name="add" />
+        Add
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <div class="kpi-grid three">
+      <app-stat-card label="To receive" [value]="(kpi().receive | inr)" icon="arrow-down-outline" tone="success" />
+      <app-stat-card label="To pay" [value]="(kpi().pay | inr)" icon="arrow-up-outline" tone="danger" />
+      <app-stat-card label="People" [value]="kpi().count + ''" icon="people-outline" tone="primary" />
+    </div>
+
+    <div class="toolbar-row section">
+      <ion-searchbar
+        placeholder="Search name, village or phone"
+        [debounce]="150"
+        (ionInput)="query.set($any($event).detail.value ?? '')"
+      />
+    </div>
+    <div class="chip-row" role="group" aria-label="Kind">
+      @for (c of kindChips; track c.key) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="kind() === c.key"
+        [attr.aria-pressed]="kind() === c.key"
+        (click)="kind.set(c.key)"
+      >
+        {{ c.label }}
+      </button>
+      }
+    </div>
+
+    <section class="panel flush section" aria-label="People">
+      @if (rows().length) {
+      <div class="row-list">
+        @for (r of rows(); track r.party.id) {
+        <a class="row" [routerLink]="['/people', r.party.id]">
+          <span class="avatar" [class]="tone[r.party.kind]" aria-hidden="true">{{ r.party.name.charAt(0) }}</span>
+          <span class="row-main">
+            <span class="row-title">{{ r.party.name }}</span>
+            <span class="row-sub"
+              >{{ kindLabel[r.party.kind] }}{{ r.party.place ? ' · ' + r.party.place : '' }}{{ r.party.phone ? ' · ' +
+              r.party.phone : '' }}</span
+            >
+          </span>
+          <span class="row-end">
+            @if (r.balance > 0) {
+            <span class="money pos">{{ r.balance | inr }}</span>
+            <span class="row-sub">to receive</span>
+            } @else if (r.balance < 0) {
+            <span class="money neg">{{ -r.balance | inr }}</span>
+            <span class="row-sub">to pay</span>
+            } @else {
+            <span class="money muted">{{ 0 | inr }}</span>
+            <span class="row-sub">settled</span>
+            }
+          </span>
+        </a>
+        }
+      </div>
+      } @else {
+      <app-empty-state
+        icon="people-outline"
+        title="No one here"
+        message="No people match this search. Add customers, agents and vendors as you work with them."
+      >
+        <ion-button routerLink="/people/new" color="secondary">
+          <ion-icon slot="start" name="add" />
+          Add person
+        </ion-button>
+      </app-empty-state>
+      }
+    </section>
+  </div>
+</ion-content>

@@ -1,0 +1,53 @@
+/* Shared by the inventory forms (item, stock movement). */
+form.page-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+fieldset.panel {
+  margin: 0;
+  min-width: 0;
+}
+
+fieldset.panel + fieldset.panel {
+  margin-top: 0;
+}
+
+.panel-legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.panel-legend + * {
+  clear: both;
+}
+
+.kind-segment {
+  margin-bottom: 16px;
+}
+
+.qty-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bt-surface-2);
+  font-size: 13.5px;
+  color: var(--bt-text-2);
+
+  strong {
+    color: var(--bt-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .neg {
+    color: var(--ion-color-danger);
+  }
+}

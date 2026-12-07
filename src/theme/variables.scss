@@ -1,0 +1,185 @@
+/*
+ * BoreTrack design tokens
+ * ------------------------------------------------------------------
+ * Palette: "aquifer blue" (water) + "rig amber" (machinery) on calm
+ * slate neutrals. Ionic colour slots are mapped below; app-specific
+ * tokens use the --bt-* prefix. Dark values are chosen separately,
+ * not inverted, and are applied by ThemeService via .ion-palette-dark.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Ionic colour slots */
+  --ion-color-primary: #0e5a8a;
+  --ion-color-primary-rgb: 14, 90, 138;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #0c4f79;
+  --ion-color-primary-tint: #266b96;
+
+  --ion-color-secondary: #f2a900;
+  --ion-color-secondary-rgb: 242, 169, 0;
+  --ion-color-secondary-contrast: #1b1300;
+  --ion-color-secondary-contrast-rgb: 27, 19, 0;
+  --ion-color-secondary-shade: #d59500;
+  --ion-color-secondary-tint: #f3b21a;
+
+  --ion-color-tertiary: #0f8f7e;
+  --ion-color-tertiary-rgb: 15, 143, 126;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #0d7e6f;
+  --ion-color-tertiary-tint: #279a8b;
+
+  --ion-color-success: #1d8a4c;
+  --ion-color-success-rgb: 29, 138, 76;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #1a7943;
+  --ion-color-success-tint: #34965e;
+
+  --ion-color-warning: #e0a100;
+  --ion-color-warning-rgb: 224, 161, 0;
+  --ion-color-warning-contrast: #1b1300;
+  --ion-color-warning-contrast-rgb: 27, 19, 0;
+  --ion-color-warning-shade: #c58e00;
+  --ion-color-warning-tint: #e3aa1a;
+
+  --ion-color-danger: #c93a3a;
+  --ion-color-danger-rgb: 201, 58, 58;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #b13333;
+  --ion-color-danger-tint: #ce4e4e;
+
+  /* Surfaces & text */
+  --bt-bg: #f2f5f8;
+  --bt-surface: #ffffff;
+  --bt-surface-2: #f6f8fa;
+  --bt-border: #e2e8ee;
+  --bt-text: #122230;
+  --bt-text-2: #475569;
+  --bt-text-3: #64748b;
+  --bt-hero: linear-gradient(135deg, #0e5a8a 0%, #0b4670 55%, #08324f 100%);
+  --bt-hero-text: #ffffff;
+  --bt-hero-soft: rgba(255, 255, 255, 0.12);
+  --bt-shadow: 0 1px 2px rgba(16, 34, 48, 0.06), 0 1px 3px rgba(16, 34, 48, 0.05);
+  --bt-shadow-lg: 0 10px 30px rgba(16, 34, 48, 0.14);
+  --bt-radius: 16px;
+  --bt-radius-sm: 10px;
+
+  /* Tinted backgrounds for tags and icon chips */
+  --bt-tint-primary: #e3eef6;
+  --bt-tint-success: #e2f3e9;
+  --bt-tint-warning: #fcf1d6;
+  --bt-tint-danger: #fbe5e5;
+  --bt-tint-accent: #fdf0cf;
+  --bt-tint-neutral: #edf1f5;
+
+  /* Chart categorical slots (validated: dataviz reference slots 1–3) */
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+  --viz-3: #00b894;
+
+  /* Ionic base mapping */
+  --ion-font-family: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ion-background-color: var(--bt-bg);
+  --ion-background-color-rgb: 242, 245, 248;
+  --ion-text-color: var(--bt-text);
+  --ion-text-color-rgb: 18, 34, 48;
+  --ion-toolbar-background: var(--bt-bg);
+  --ion-toolbar-border-color: transparent;
+  --ion-item-background: transparent;
+  --ion-border-color: var(--bt-border);
+  --ion-card-background: var(--bt-surface);
+  --ion-tab-bar-background: var(--bt-surface);
+}
+
+/* Dark: loaded after Ionic's palette file and matched at equal specificity so these win. */
+:root.ion-palette-dark {
+  --ion-color-primary: #4ea8e0;
+  --ion-color-primary-rgb: 78, 168, 224;
+  --ion-color-primary-contrast: #04121c;
+  --ion-color-primary-contrast-rgb: 4, 18, 28;
+  --ion-color-primary-shade: #4594c5;
+  --ion-color-primary-tint: #60b1e3;
+
+  --ion-color-secondary: #f5b82e;
+  --ion-color-secondary-rgb: 245, 184, 46;
+  --ion-color-secondary-contrast: #1b1300;
+  --ion-color-secondary-contrast-rgb: 27, 19, 0;
+  --ion-color-secondary-shade: #d8a228;
+  --ion-color-secondary-tint: #f6bf43;
+
+  --ion-color-tertiary: #2ec4ae;
+  --ion-color-tertiary-rgb: 46, 196, 174;
+  --ion-color-tertiary-contrast: #021a16;
+  --ion-color-tertiary-contrast-rgb: 2, 26, 22;
+  --ion-color-tertiary-shade: #28ac99;
+  --ion-color-tertiary-tint: #43cab6;
+
+  --ion-color-success: #3ccf7f;
+  --ion-color-success-rgb: 60, 207, 127;
+  --ion-color-success-contrast: #031a0c;
+  --ion-color-success-contrast-rgb: 3, 26, 12;
+  --ion-color-success-shade: #35b670;
+  --ion-color-success-tint: #50d48c;
+
+  --ion-color-warning: #f5c04a;
+  --ion-color-warning-rgb: 245, 192, 74;
+  --ion-color-warning-contrast: #1b1300;
+  --ion-color-warning-contrast-rgb: 27, 19, 0;
+  --ion-color-warning-shade: #d8a941;
+  --ion-color-warning-tint: #f6c65c;
+
+  --ion-color-danger: #f07272;
+  --ion-color-danger-rgb: 240, 114, 114;
+  --ion-color-danger-contrast: #1f0505;
+  --ion-color-danger-contrast-rgb: 31, 5, 5;
+  --ion-color-danger-shade: #d36464;
+  --ion-color-danger-tint: #f28080;
+
+  --bt-bg: #0b1218;
+  --bt-surface: #121c24;
+  --bt-surface-2: #17232d;
+  --bt-border: #23323e;
+  --bt-text: #e6edf3;
+  --bt-text-2: #b0bdc9;
+  --bt-text-3: #8d9caa;
+  --bt-hero: linear-gradient(135deg, #0f3a57 0%, #0c2c43 55%, #0a2233 100%);
+  --bt-hero-soft: rgba(255, 255, 255, 0.08);
+  --bt-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --bt-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+
+  --bt-tint-primary: #12324a;
+  --bt-tint-success: #12301f;
+  --bt-tint-warning: #3a2e0f;
+  --bt-tint-danger: #3d1a1a;
+  --bt-tint-accent: #3a2e0f;
+  --bt-tint-neutral: #1c2933;
+
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-3: #00a888;
+
+  --ion-background-color: var(--bt-bg);
+  --ion-background-color-rgb: 11, 18, 24;
+  --ion-text-color: var(--bt-text);
+  --ion-text-color-rgb: 230, 237, 243;
+  --ion-toolbar-background: var(--bt-bg);
+  --ion-item-background: transparent;
+  --ion-border-color: var(--bt-border);
+  --ion-card-background: var(--bt-surface);
+  --ion-tab-bar-background: var(--bt-surface);
+}
+
+:root.ion-palette-dark.md,
+:root.ion-palette-dark.ios {
+  --ion-background-color: var(--bt-bg);
+  --ion-background-color-rgb: 11, 18, 24;
+  --ion-toolbar-background: var(--bt-bg);
+  --ion-item-background: transparent;
+  --ion-card-background: var(--bt-surface);
+  --ion-tab-bar-background: var(--bt-surface);
+}

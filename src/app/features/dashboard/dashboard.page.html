@@ -1,0 +1,335 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Dashboard</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/reports" class="desktop-only">
+        <ion-icon slot="start" name="trending-up-outline" />
+        Reports
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <!-- Hero: this month -->
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="hero-eyebrow">{{ todayLabel }}</p>
+      <h1 id="hero-title" class="hero-title">{{ greeting }}, {{ company().owner.split(' ').at(-1) }}</h1>
+      <p class="hero-sub">{{ company().name }} · {{ monthName }} so far</p>
+
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span>Billed</span>
+          <strong>{{ kpi().billed | inr: 'compact' }}</strong>
+          <small>{{ kpi().points }} points · {{ kpi().invoices }} invoices</small>
+        </div>
+        <div class="hero-stat">
+          <span>Collected</span>
+          <strong>{{ kpi().collected | inr: 'compact' }}</strong>
+          <small>Spent {{ kpi().spent | inr: 'compact' }}</small>
+        </div>
+        <div class="hero-stat">
+          <span>Feet drilled</span>
+          <strong>{{ kpi().feet | num }}</strong>
+          <small>{{ kpi().points ? (kpi().feet / kpi().points | num) + ' ft avg' : 'No points yet' }}</small>
+        </div>
+        <div class="hero-stat">
+          <span>To collect</span>
+          <strong>{{ ledger.totalReceivable() | inr: 'compact' }}</strong>
+          <small>To pay {{ ledger.totalPayable() | inr: 'compact' }}</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick actions -->
+    <p class="section-label">Quick actions</p>
+    <nav class="quick-actions" aria-label="Quick actions">
+      <a class="quick-action accent" routerLink="/jobs/new"><ion-icon name="construct-outline" />New job</a>
+      <a class="quick-action accent" routerLink="/bills/new"><ion-icon name="receipt-outline" />New bill</a>
+      <a class="quick-action" routerLink="/billing/invoices/new"
+        ><ion-icon name="document-text-outline" />GST invoice</a
+      >
+      <a class="quick-action" routerLink="/fuel/new"><ion-icon name="water-outline" />Add diesel</a>
+      <a class="quick-action" routerLink="/accounts/new" [queryParams]="{ kind: 'out' }"
+        ><ion-icon name="remove-circle-outline" />Expense</a
+      >
+      <a class="quick-action" routerLink="/accounts/new" [queryParams]="{ kind: 'in' }"
+        ><ion-icon name="cash-outline" />Receipt</a
+      >
+      <a class="quick-action" routerLink="/payroll"><ion-icon name="calendar-outline" />Attendance</a>
+      <a class="quick-action" routerLink="/inventory/move"><ion-icon name="swap-horizontal-outline" />Stock move</a>
+    </nav>
+
+    <!-- Jobs pipeline -->
+    <section class="panel section" aria-labelledby="pipe-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="pipe-title">Jobs pipeline</h2>
+          <p>Every job by stage — tap one to open that column</p>
+        </div>
+        <ion-button fill="clear" size="small" routerLink="/jobs">
+          Jobs board
+          <ion-icon slot="end" name="arrow-forward" />
+        </ion-button>
+      </div>
+      <nav class="stage-strip" aria-label="Jobs by stage">
+        @for (s of stages; track s) {
+        <a class="stage-pill" routerLink="/jobs" [queryParams]="{ view: 'list', stage: s }">
+          <span class="dot" [style.--dot]="stageColor[s]" aria-hidden="true"></span>
+          <span class="stage-name">{{ stageLabel[s] }}</span>
+          <strong>{{ jobsSvc.countByStage().get(s) ?? 0 }}</strong>
+        </a>
+        }
+      </nav>
+    </section>
+
+    <div class="grid-2 section">
+      <!-- Left column -->
+      <div class="col">
+        <section class="panel flush" aria-labelledby="today-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="today-title">Today’s jobs</h2>
+              <p>Scheduled today and still in progress</p>
+            </div>
+            <ion-button fill="clear" size="small" routerLink="/schedule">Schedule</ion-button>
+          </div>
+          <div class="row-list">
+            @for (j of todaysJobs(); track j.id) {
+            <a class="row" [routerLink]="['/jobs', j.id]">
+              <span class="avatar" aria-hidden="true"><ion-icon [name]="serviceIcon[j.serviceType]" /></span>
+              <span class="row-main">
+                <span class="row-title">
+                  {{ j.customerId | lookup: 'parties' }} @if (j.priority !== 'normal') {
+                  <span
+                    class="tag"
+                    [class.tag--danger]="j.priority === 'urgent'"
+                    [class.tag--warning]="j.priority === 'high'"
+                    >{{ priority[j.priority] }}</span
+                  >
+                  }
+                </span>
+                <span class="row-sub"
+                  >{{ j.jobNo }} · {{ serviceType[j.serviceType] }} · {{ j.place }} · {{ j.technicianId | lookup:
+                  'employees' : 'Unassigned' }}</span
+                >
+              </span>
+              <span class="row-end">
+                <span [class]="'tag tag--' + stageTone[j.stage]">{{ stageLabel[j.stage] }}</span>
+              </span>
+            </a>
+            } @empty {
+            <p class="muted small pad">
+              Nothing on the crew’s plate today. <a routerLink="/schedule">Plan the week</a>.
+            </p>
+            }
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="trend-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="trend-title">Last 6 months</h2>
+              <p>Billed, collected and spent each month</p>
+            </div>
+          </div>
+          <app-bar-chart
+            [series]="chartSeries"
+            [groups]="chartGroups()"
+            ariaLabel="Billed, collected and expenses for the last six months"
+          />
+        </section>
+
+        <section class="panel" aria-labelledby="rigs-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="rigs-title">Rigs this month</h2>
+              <p>Points, footage and diesel per rig</p>
+            </div>
+            <ion-button fill="clear" size="small" routerLink="/vehicles">All vehicles</ion-button>
+          </div>
+          <div class="rig-grid">
+            @for (r of rigs(); track r.vehicle.id) {
+            <a class="rig" [routerLink]="['/vehicles', r.vehicle.id]">
+              <div class="rig-top">
+                <span class="rig-name">{{ r.vehicle.name }}</span>
+                <span
+                  class="tag"
+                  [class.tag--success]="r.vehicle.status === 'active'"
+                  [class.tag--danger]="r.vehicle.status === 'repair'"
+                >
+                  {{ vehicleStatus[r.vehicle.status] }}
+                </span>
+              </div>
+              <span class="rig-reg">{{ r.vehicle.regNo }}</span>
+              <dl class="rig-stats">
+                <div>
+                  <dt>Points</dt>
+                  <dd>{{ r.points }}</dd>
+                </div>
+                <div>
+                  <dt>Feet</dt>
+                  <dd>{{ r.feet | num }}</dd>
+                </div>
+                <div>
+                  <dt>Billed</dt>
+                  <dd>{{ r.billed | inr: 'compact' }}</dd>
+                </div>
+                <div>
+                  <dt>Diesel</dt>
+                  <dd>{{ r.litres | num }} L</dd>
+                </div>
+              </dl>
+            </a>
+            } @empty {
+            <p class="muted small">Add a vehicle of type “Drilling rig” to see it here.</p>
+            }
+          </div>
+        </section>
+
+        <section class="panel flush" aria-labelledby="recent-title">
+          <div class="panel-head">
+            <h2 id="recent-title">Recent bills</h2>
+            <ion-button fill="clear" size="small" routerLink="/bills">
+              See all
+              <ion-icon slot="end" name="arrow-forward" />
+            </ion-button>
+          </div>
+          <div class="row-list">
+            @for (b of recentBills(); track b.id) {
+            <a class="row" [routerLink]="['/bills', b.id]">
+              <span class="avatar accent" aria-hidden="true"><ion-icon name="receipt-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">{{ b.customerId | lookup: 'parties' }}</span>
+                <span class="row-sub">{{ b.billNo }} · {{ b.place }} · {{ b.depthFt }} ft</span>
+              </span>
+              <span class="row-end">
+                <span class="money">{{ b.total | inr }}</span>
+                <span class="row-sub"
+                  ><span class="tag" [class]="'tag tag--' + statusTone[billsSvc.status(b)]"
+                    >{{ statusLabel[billsSvc.status(b)] }}</span
+                  ></span
+                >
+              </span>
+            </a>
+            }
+          </div>
+        </section>
+      </div>
+
+      <!-- Right column -->
+      <div class="col">
+        @if (amc.visitsDue().length || billing.overdue().length) {
+        <section class="panel alert" aria-labelledby="attn-title">
+          <div class="panel-head">
+            <h2 id="attn-title"><ion-icon name="alert-circle-outline" aria-hidden="true" /> Needs attention</h2>
+          </div>
+          <dl class="kv">
+            @for (c of amc.visitsDue(); track c.id) {
+            <dt><a [routerLink]="['/amc', c.id]">AMC visit · {{ c.customerId | lookup: 'parties' }}</a></dt>
+            <dd><span class="tag" [class.tag--danger]="c.nextVisit! < todayIso">{{ c.nextVisit | day }}</span></dd>
+            } @for (i of billing.overdue().slice(0, 5); track i.id) {
+            <dt>
+              <a [routerLink]="['/billing/invoices', i.id]"
+                >{{ i.invoiceNo }} · {{ i.customerId | lookup: 'parties' }}</a
+              >
+            </dt>
+            <dd><span class="tag tag--danger">{{ billing.balance(i) | inr }} overdue</span></dd>
+            }
+          </dl>
+        </section>
+        }
+
+        <section class="panel flush" aria-labelledby="crew-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="crew-title">Field crew</h2>
+              <p>Open jobs on each person</p>
+            </div>
+          </div>
+          <div class="row-list">
+            @for (c of crew(); track c.employee.id) {
+            <div class="row">
+              <span class="avatar neutral" aria-hidden="true">{{ c.employee.name.charAt(0) }}</span>
+              <span class="row-main">
+                <span class="row-title">{{ c.employee.name }}</span>
+                <span class="row-sub"
+                  >{{ c.employee.skills || c.employee.role }}@if (c.employee.phone) { ·
+                  <a [href]="'tel:' + c.employee.phone">{{ c.employee.phone }}</a>}</span
+                >
+              </span>
+              <span class="row-end">
+                <span class="tag" [class.tag--warning]="c.active > 0"
+                  >{{ c.active ? c.active + ' active' : 'Free' }}</span
+                >
+              </span>
+            </div>
+            } @empty {
+            <p class="muted small pad">Add staff with the role “Technician” in Payroll to see them here.</p>
+            }
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="bal-title">
+          <div class="panel-head">
+            <h2 id="bal-title">Balances</h2>
+            <ion-button fill="clear" size="small" routerLink="/accounts">Cash book</ion-button>
+          </div>
+          <dl class="kv">
+            @for (a of accounts(); track a.account.id) {
+            <dt>{{ a.account.name }}</dt>
+            <dd class="money" [class.neg]="a.balance < 0">{{ a.balance | inr }}</dd>
+            }
+            <dt class="total">Total</dt>
+            <dd class="total money">{{ ledger.cashInHand() | inr }}</dd>
+          </dl>
+        </section>
+
+        <section class="panel flush" aria-labelledby="collect-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="collect-title">To collect</h2>
+              <p>Largest outstanding balances</p>
+            </div>
+          </div>
+          <div class="row-list">
+            @for (r of toCollect(); track r.party.id) {
+            <a class="row" [routerLink]="['/people', r.party.id]">
+              <span class="avatar neutral" aria-hidden="true">{{ r.party.name.charAt(0) }}</span>
+              <span class="row-main">
+                <span class="row-title">{{ r.party.name }}</span>
+                <span class="row-sub">{{ r.party.kind === 'agent' ? 'Agent' : 'Customer' }} · {{ r.party.place }}</span>
+              </span>
+              <span class="row-end money">{{ r.balance | inr }}</span>
+            </a>
+            } @empty {
+            <p class="muted small pad">Nothing outstanding. Nice.</p>
+            }
+          </div>
+        </section>
+
+        @if (stock.lowStock().length) {
+        <section class="panel alert" aria-labelledby="low-title">
+          <div class="panel-head">
+            <h2 id="low-title"><ion-icon name="alert-circle-outline" aria-hidden="true" /> Low stock</h2>
+            <ion-button fill="clear" size="small" routerLink="/inventory">Inventory</ion-button>
+          </div>
+          <dl class="kv">
+            @for (i of stock.lowStock(); track i.id) {
+            <dt>{{ i.name }}</dt>
+            <dd>
+              <span class="tag tag--danger">{{ stock.qty(i.id) | num }} {{ i.unit }}</span>
+              <span class="muted small"> min {{ i.minStock }}</span>
+            </dd>
+            }
+          </dl>
+        </section>
+        }
+      </div>
+    </div>
+  </div>
+</ion-content>

@@ -1,0 +1,209 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Accounts</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/accounts/new" [queryParams]="{ kind: 'out' }" class="desktop-only">
+        <ion-icon slot="start" name="arrow-up-outline" />
+        Expense
+      </ion-button>
+      <ion-button
+        routerLink="/accounts/new"
+        [queryParams]="{ kind: 'in' }"
+        fill="solid"
+        color="secondary"
+        class="desktop-only"
+      >
+        <ion-icon slot="start" name="arrow-down-outline" />
+        Receipt
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <!-- Balances -->
+    <section aria-labelledby="acc-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="acc-title">Balances</h2>
+          <p>Total {{ ledger.cashInHand() | inr }}</p>
+        </div>
+        <ion-button fill="clear" size="small" (click)="newAccount()">
+          <ion-icon slot="start" name="add" />
+          Account
+        </ion-button>
+      </div>
+      <div class="acc-grid">
+        @for (a of accounts(); track a.account.id) {
+        <button
+          type="button"
+          class="acc-card"
+          (click)="editAccount(a.account)"
+          [attr.aria-label]="'Edit ' + a.account.name"
+        >
+          <span class="acc-top">
+            <span class="avatar" aria-hidden="true"><ion-icon [name]="kindIcon[a.account.kind]" /></span>
+            <ion-icon name="create-outline" class="muted edit-hint" aria-hidden="true" />
+          </span>
+          <span class="acc-name">{{ a.account.name }}</span>
+          <strong class="acc-bal money" [class.neg]="a.balance < 0">{{ a.balance | inr }}</strong>
+          <span class="acc-kind">{{ kindLabel[a.account.kind] }}</span>
+        </button>
+        }
+      </div>
+
+      @if (editingAccount()) {
+      <form class="panel section acc-form" (ngSubmit)="saveAccount()" aria-label="Account">
+        <h3>{{ editingAccount() === 'new' ? 'New account' : 'Edit account' }}</h3>
+        <div class="form-grid three">
+          <ion-input
+            name="accName"
+            label="Name"
+            labelPlacement="stacked"
+            fill="outline"
+            placeholder="e.g. HDFC Current"
+            [(ngModel)]="acc.name"
+            required
+          />
+          <ion-select
+            name="accKind"
+            label="Type"
+            labelPlacement="stacked"
+            fill="outline"
+            interface="popover"
+            [(ngModel)]="acc.kind"
+          >
+            @for (k of kinds; track k[0]) {
+            <ion-select-option [value]="k[0]">{{ k[1] }}</ion-select-option>
+            }
+          </ion-select>
+          <ion-input
+            name="accOpening"
+            type="number"
+            inputmode="decimal"
+            label="Opening balance ₹"
+            labelPlacement="stacked"
+            fill="outline"
+            [(ngModel)]="acc.openingBalance"
+          />
+        </div>
+        <div class="acc-actions">
+          @if (editingAccount() !== 'new') {
+          <ion-button fill="clear" color="danger" (click)="deleteAccount($any(editingAccount()))">Delete</ion-button>
+          }
+          <span class="spacer"></span>
+          <ion-button fill="clear" color="medium" (click)="editingAccount.set(null)">Cancel</ion-button>
+          <ion-button type="submit">Save account</ion-button>
+        </div>
+      </form>
+      }
+    </section>
+
+    <!-- Cash book -->
+    <p class="section-label">Cash book</p>
+    <app-period-filter [(range)]="range" />
+
+    <div class="kpi-grid three section">
+      <app-stat-card label="Money in" [value]="(kpi().moneyIn | inr)" icon="arrow-down-outline" tone="success" />
+      <app-stat-card label="Money out" [value]="(kpi().moneyOut | inr)" icon="arrow-up-outline" tone="danger" />
+      <app-stat-card
+        label="Net"
+        [value]="(kpi().net | inr)"
+        [hint]="kpi().count + ' entries'"
+        icon="wallet-outline"
+        [tone]="kpi().net < 0 ? 'danger' : 'primary'"
+      />
+    </div>
+
+    <div class="toolbar-row section">
+      <ion-searchbar
+        placeholder="Search category, party, note or amount"
+        [debounce]="150"
+        (ionInput)="query.set($any($event).detail.value ?? '')"
+      />
+      <ion-select
+        aria-label="Account"
+        interface="popover"
+        fill="outline"
+        [value]="accountId()"
+        (ionChange)="accountId.set($event.detail.value)"
+      >
+        <ion-select-option value="all">All accounts</ion-select-option>
+        @for (a of accounts(); track a.account.id) {
+        <ion-select-option [value]="a.account.id">{{ a.account.name }}</ion-select-option>
+        }
+      </ion-select>
+      <ion-select
+        aria-label="Category"
+        interface="popover"
+        fill="outline"
+        [value]="category()"
+        (ionChange)="category.set($event.detail.value)"
+      >
+        <ion-select-option value="all">All categories</ion-select-option>
+        @for (c of categories(); track c) {
+        <ion-select-option [value]="c">{{ c }}</ion-select-option>
+        }
+      </ion-select>
+    </div>
+    <div class="chip-row" role="group" aria-label="Type">
+      @for (c of kindChips; track c.key) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="kind() === c.key"
+        [attr.aria-pressed]="kind() === c.key"
+        (click)="kind.set(c.key)"
+      >
+        {{ c.label }}
+      </button>
+      }
+    </div>
+
+    <section class="panel flush section" aria-label="Transactions">
+      @if (filtered().length) {
+      <div class="row-list">
+        @for (t of filtered(); track t.id) {
+        <a class="row" [routerLink]="link(t)">
+          <span class="avatar" [class]="tone(t)" aria-hidden="true"><ion-icon [name]="icon(t)" /></span>
+          <span class="row-main">
+            <span class="row-title">
+              {{ t.category }} @if (t.partyId) { · {{ t.partyId | lookup: 'parties' }} } @else if (t.employeeId) { · {{
+              t.employeeId | lookup: 'employees' }} }
+            </span>
+            <span class="row-sub">
+              {{ t.date | day }} · @if (t.kind === 'transfer') { {{ t.accountId | lookup: 'accounts' }} → {{
+              t.toAccountId | lookup: 'accounts' }} } @else { {{ t.accountId | lookup: 'accounts' }} } @if (t.vehicleId)
+              { · {{ t.vehicleId | lookup: 'vehicles' }} } @if (t.note) { · {{ t.note }} }
+            </span>
+          </span>
+          <span class="row-end">
+            <span class="money" [class.pos]="t.kind === 'in'" [class.neg]="t.kind === 'out'">
+              {{ t.kind === 'in' ? '+' : t.kind === 'out' ? '−' : '' }}{{ t.amount | inr }}
+            </span>
+            @if (t.refType === 'fuel') {
+            <span class="row-sub"><span class="tag">From fuel log</span></span>
+            } @else if (t.refType === 'bill') {
+            <span class="row-sub"><span class="tag tag--accent">Bill receipt</span></span>
+            } @else if (t.refType === 'invoice') {
+            <span class="row-sub"><span class="tag tag--primary">Invoice receipt</span></span>
+            }
+          </span>
+        </a>
+        }
+      </div>
+      } @else {
+      <app-empty-state icon="wallet-outline" title="No transactions" message="Nothing matches this period and filter.">
+        <ion-button routerLink="/accounts/new" [queryParams]="{ kind: 'out' }" color="secondary">
+          <ion-icon slot="start" name="add" />
+          Add expense
+        </ion-button>
+      </app-empty-state>
+      }
+    </section>
+  </div>
+</ion-content>

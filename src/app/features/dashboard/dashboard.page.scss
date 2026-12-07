@@ -1,0 +1,132 @@
+.col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+.col > .panel + .panel {
+  margin-top: 0;
+}
+
+.row-title,
+.row-sub {
+  display: block;
+}
+
+.pad {
+  padding: 0 16px 16px;
+}
+
+.rig-grid {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .rig-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.rig {
+  display: block;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--bt-surface-2);
+  border: 1px solid var(--bt-border);
+  color: inherit;
+  text-decoration: none;
+}
+
+.rig-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rig-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.rig-reg {
+  font-size: 12px;
+  color: var(--bt-text-3);
+}
+
+.rig-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 0;
+
+  dt {
+    font-size: 11px;
+    color: var(--bt-text-3);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-weight: 650;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.alert h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ion-color-danger);
+}
+
+.stage-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 992px) {
+  .stage-strip {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+.stage-pill {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--bt-border);
+  border-radius: 12px;
+  background: var(--bt-surface-2);
+  color: inherit;
+  text-decoration: none;
+
+  .stage-name {
+    font-size: 12.5px;
+    color: var(--bt-text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    grid-column: 2;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &:hover {
+    background: var(--bt-tint-primary);
+  }
+}
+
+.alert dt a {
+  color: inherit;
+}

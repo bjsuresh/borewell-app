@@ -1,0 +1,188 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>GST billing</ion-title>
+    <ion-buttons slot="end">
+      @if (active() === 'quotes') {
+      <ion-button routerLink="/billing/quotes/new" fill="solid" color="secondary" class="desktop-only">
+        <ion-icon slot="start" name="add" />
+        New quotation
+      </ion-button>
+      } @else {
+      <ion-button routerLink="/billing/invoices/new" fill="solid" color="secondary" class="desktop-only">
+        <ion-icon slot="start" name="add" />
+        New invoice
+      </ion-button>
+      }
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <ion-segment
+      class="tabs"
+      [value]="active()"
+      (ionChange)="switchTab($event.detail.value)"
+      aria-label="Document type"
+    >
+      <ion-segment-button value="invoices">Tax invoices</ion-segment-button>
+      <ion-segment-button value="quotes">Quotations</ion-segment-button>
+    </ion-segment>
+
+    <app-period-filter [(range)]="range" />
+
+    @if (active() === 'invoices') {
+    <div class="kpi-grid section">
+      <app-stat-card label="Invoiced" [value]="invoiceKpi().invoiced | inr" icon="trending-up-outline" tone="primary" />
+      <app-stat-card label="Received" [value]="invoiceKpi().received | inr" icon="wallet-outline" tone="success" />
+      <app-stat-card label="Balance due" [value]="invoiceKpi().due | inr" icon="time-outline" tone="warning" />
+      <app-stat-card
+        label="Overdue"
+        [value]="invoiceKpi().overdue + ''"
+        [hint]="invoiceKpi().overdueHint"
+        icon="alert-circle-outline"
+        tone="danger"
+      />
+    </div>
+    } @else {
+    <div class="kpi-grid section">
+      <app-stat-card label="Quotations" [value]="quoteKpi().count + ''" icon="clipboard-outline" tone="accent" />
+      <app-stat-card label="Quoted value" [value]="quoteKpi().value | inr" icon="trending-up-outline" tone="primary" />
+      <app-stat-card
+        label="Accepted"
+        [value]="quoteKpi().accepted + ''"
+        [hint]="quoteKpi().acceptedHint"
+        icon="checkmark-circle-outline"
+        tone="success"
+      />
+      <app-stat-card
+        label="Awaiting reply"
+        [value]="quoteKpi().sent + ''"
+        [hint]="quoteKpi().sentHint"
+        icon="hourglass-outline"
+        tone="warning"
+      />
+    </div>
+    }
+
+    <div class="toolbar-row section">
+      <ion-searchbar
+        [placeholder]="active() === 'quotes' ? 'Search quotation no., customer or job' : 'Search invoice no., customer or job'"
+        [debounce]="150"
+        (ionInput)="query.set($any($event).detail.value ?? '')"
+      />
+      @if (active() === 'invoices') {
+      <ion-button
+        fill="outline"
+        (click)="exportRegister()"
+        [disabled]="!invoices().length"
+        aria-label="Download GST sales register (CSV)"
+        title="Download GST sales register (CSV)"
+      >
+        <ion-icon slot="icon-only" name="download-outline" />
+      </ion-button>
+      <ion-button routerLink="/billing/invoices/new" color="secondary" class="mobile-only">
+        <ion-icon slot="start" name="add" />
+        Invoice
+      </ion-button>
+      } @else {
+      <ion-button routerLink="/billing/quotes/new" color="secondary" class="mobile-only">
+        <ion-icon slot="start" name="add" />
+        Quotation
+      </ion-button>
+      }
+    </div>
+    <div class="chip-row" role="group" aria-label="Status">
+      @for (c of chips(); track c.key) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="status() === c.key"
+        [attr.aria-pressed]="status() === c.key"
+        (click)="status.set(c.key)"
+      >
+        {{ c.label }}
+      </button>
+      }
+    </div>
+
+    <section class="panel flush section" [attr.aria-label]="active() === 'quotes' ? 'Quotations' : 'Tax invoices'">
+      @if (active() === 'invoices') { @if (invoices().length) {
+      <div class="row-list">
+        @for (i of invoices(); track i.id) {
+        <a class="row" [routerLink]="['/billing/invoices', i.id]">
+          <span class="avatar" aria-hidden="true"><ion-icon name="document-text-outline" /></span>
+          <span class="row-main">
+            <span class="row-title">{{ i.customerId | lookup: 'parties' }}</span>
+            <span class="row-sub">
+              {{ i.invoiceNo }} · {{ i.date | day }}@if (jobNo(i.jobId)) { · {{ jobNo(i.jobId) }} } @if (i.interState) {
+              <span class="tag">IGST</span>
+              }
+            </span>
+          </span>
+          <span class="row-end">
+            <span class="money">{{ i.total | inr }}</span>
+            <span class="row-sub">
+              @switch (svc.status(i)) { @case ('partial') {
+              <span class="tag tag--warning">{{ svc.balance(i) | inr }} due</span>
+              } @case ('overdue') {
+              <span class="tag tag--danger">Overdue · {{ svc.balance(i) | inr }}</span>
+              } @default {
+              <span [class]="'tag tag--' + invoiceTone[svc.status(i)]">{{ invoiceStatus[svc.status(i)] }}</span>
+              } }
+            </span>
+          </span>
+        </a>
+        }
+      </div>
+      } @else {
+      <app-empty-state
+        icon="document-text-outline"
+        title="No invoices here"
+        message="Nothing matches this period and filter. Raise a GST invoice for a job, an AMC or a one-off sale."
+      >
+        <ion-button routerLink="/billing/invoices/new" color="secondary">
+          <ion-icon slot="start" name="add" />
+          New invoice
+        </ion-button>
+      </app-empty-state>
+      } } @else { @if (quotes().length) {
+      <div class="row-list">
+        @for (q of quotes(); track q.id) {
+        <a class="row" [routerLink]="['/billing/quotes', q.id]">
+          <span class="avatar accent" aria-hidden="true"><ion-icon name="clipboard-outline" /></span>
+          <span class="row-main">
+            <span class="row-title">{{ q.customerId | lookup: 'parties' }}</span>
+            <span class="row-sub">
+              {{ q.quoteNo }} · {{ q.date | day }}@if (jobNo(q.jobId)) { · {{ jobNo(q.jobId) }} } @if (q.interState) {
+              <span class="tag">IGST</span>
+              }
+            </span>
+          </span>
+          <span class="row-end">
+            <span class="money">{{ q.total | inr }}</span>
+            <span class="row-sub">
+              <span [class]="'tag tag--' + quoteTone[q.status]">{{ quoteStatus[q.status] }}</span>
+            </span>
+          </span>
+        </a>
+        }
+      </div>
+      } @else {
+      <app-empty-state
+        icon="clipboard-outline"
+        title="No quotations here"
+        message="Nothing matches this period and filter. Send the customer a GST quotation before the work starts."
+      >
+        <ion-button routerLink="/billing/quotes/new" color="secondary">
+          <ion-icon slot="start" name="add" />
+          New quotation
+        </ion-button>
+      </app-empty-state>
+      } }
+    </section>
+  </div>
+</ion-content>

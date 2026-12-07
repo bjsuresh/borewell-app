@@ -1,0 +1,178 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/people" text="" />
+    </ion-buttons>
+    <ion-title>{{ party()?.name ?? 'Person' }}</ion-title>
+    @if (party(); as p) {
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="['/people', p.id, 'edit']" aria-label="Edit">
+        <ion-icon slot="icon-only" name="create-outline" />
+      </ion-button>
+      <ion-button color="danger" (click)="remove()" aria-label="Delete">
+        <ion-icon slot="icon-only" name="trash-outline" />
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (party(); as p) {
+  <div class="page-wrap">
+    <div class="detail-layout">
+      <!-- Profile & balance -->
+      <aside class="side">
+        <section class="panel profile">
+          <div class="who">
+            <span class="avatar big" [class]="tone[p.kind]" aria-hidden="true">{{ p.name.charAt(0) }}</span>
+            <div>
+              <h1>{{ p.name }}</h1>
+              <p>
+                <span class="tag tag--primary">{{ kindLabel[p.kind] }}</span>
+                @if (p.place) {
+                <span class="muted small"> {{ p.place }}</span>
+                }
+              </p>
+            </div>
+          </div>
+
+          <div class="balance" [class.receive]="balance() > 0" [class.pay]="balance() < 0">
+            <span>{{ balance() > 0 ? 'To receive' : balance() < 0 ? 'To pay' : 'Balance' }}</span>
+            <strong class="money">{{ (balance() < 0 ? -balance() : balance()) | inr }}</strong>
+            @if (balance() === 0) {
+            <small>All settled</small>
+            }
+          </div>
+
+          <div class="actions">
+            @for (a of actions(); track a.label) {
+            <ion-button
+              expand="block"
+              [color]="a.icon === 'arrow-down-outline' ? 'secondary' : 'primary'"
+              [fill]="$first ? 'solid' : 'outline'"
+              routerLink="/accounts/new"
+              [queryParams]="a.queryParams"
+            >
+              <ion-icon slot="start" [name]="a.icon" />
+              {{ a.label }}
+            </ion-button>
+            }
+          </div>
+
+          @if (digits()) {
+          <div class="contact">
+            <a class="contact-btn" [href]="'tel:' + digits()">
+              <ion-icon name="call-outline" aria-hidden="true" />
+              <span>{{ p.phone }}</span>
+            </a>
+            <a class="contact-btn" [href]="whatsappUrl()" target="_blank" rel="noopener">
+              <ion-icon name="logo-whatsapp" aria-hidden="true" />
+              <span>WhatsApp</span>
+            </a>
+          </div>
+          } @if (p.notes) {
+          <p class="notes">{{ p.notes }}</p>
+          }
+        </section>
+      </aside>
+
+      <div class="main">
+        <!-- Ledger -->
+        <section class="panel flush" aria-labelledby="ledger-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="ledger-title">Ledger</h2>
+              <p>Debit raises what they owe you; credit lowers it.</p>
+            </div>
+          </div>
+          @if (entries().length) {
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Particulars</th>
+                  <th scope="col">Debit</th>
+                  <th scope="col">Credit</th>
+                  <th scope="col">Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of entries(); track $index) {
+                <tr>
+                  <td>{{ e.date | day }}</td>
+                  <td class="particulars">
+                    @if (e.link) {
+                    <a [routerLink]="e.link">{{ e.label }}</a>
+                    } @else { {{ e.label }} }
+                  </td>
+                  <td>{{ e.debit ? (e.debit | inr) : '' }}</td>
+                  <td>{{ e.credit ? (e.credit | inr) : '' }}</td>
+                  <td [class.pos]="e.running > 0" [class.neg]="e.running < 0">
+                    {{ (e.running < 0 ? -e.running : e.running) | inr }} {{ e.running > 0 ? 'Dr' : e.running < 0 ? 'Cr'
+                    : '' }}
+                  </td>
+                </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td></td>
+                  <td>Total</td>
+                  <td>{{ totals().debit | inr }}</td>
+                  <td>{{ totals().credit | inr }}</td>
+                  <td [class.pos]="balance() > 0" [class.neg]="balance() < 0">
+                    {{ (balance() < 0 ? -balance() : balance()) | inr }} {{ balance() > 0 ? 'Dr' : balance() < 0 ? 'Cr'
+                    : '' }}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          } @else {
+          <p class="muted small pad">No entries yet.</p>
+          }
+        </section>
+
+        <!-- Bills -->
+        @if (p.kind === 'customer' || p.kind === 'agent') {
+        <section class="panel flush" aria-labelledby="bills-title">
+          <div class="panel-head">
+            <h2 id="bills-title">Bills · {{ partyBills().length }}</h2>
+          </div>
+          <div class="row-list">
+            @for (b of partyBills(); track b.id) {
+            <a class="row" [routerLink]="['/bills', b.id]">
+              <span class="avatar accent" aria-hidden="true"><ion-icon name="receipt-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">{{ b.billNo }} · {{ b.place }}</span>
+                <span class="row-sub">
+                  {{ b.date | day }} · {{ b.depthFt }} ft @if (p.kind === 'agent') { · {{ b.billTo === 'agent' ? 'billed
+                  to agent' : 'billed to customer' }} }
+                </span>
+              </span>
+              <span class="row-end">
+                <span class="money">{{ b.total | inr }}</span>
+                <span class="row-sub"
+                  ><span [class]="'tag tag--' + statusTone[bills.status(b)]"
+                    >{{ statusLabel[bills.status(b)] }}</span
+                  ></span
+                >
+              </span>
+            </a>
+            } @empty {
+            <p class="muted small pad">No bills yet.</p>
+            }
+          </div>
+        </section>
+        }
+      </div>
+    </div>
+  </div>
+  } @else {
+  <app-empty-state icon="people-outline" title="Person not found" message="They may have been deleted.">
+    <ion-button routerLink="/people">Back to people</ion-button>
+  </app-empty-state>
+  }
+</ion-content>

@@ -1,0 +1,94 @@
+<ion-split-pane contentId="main" when="lg">
+  <ion-menu contentId="main" type="overlay" class="side-menu">
+    <ion-content>
+      <div class="menu-inner">
+        <a class="brand" routerLink="/dashboard">
+          <app-brand-mark />
+          <span>
+            <strong>{{ appName }}</strong>
+            <small>{{ db.settings().company.name }}</small>
+          </span>
+        </a>
+
+        <nav aria-label="Main">
+          @for (g of groups; track g.title) {
+            <p class="nav-group">{{ g.title }}</p>
+            @for (l of g.links; track l.url) {
+              <ion-menu-toggle [autoHide]="false">
+                <a
+                  class="nav-link"
+                  [routerLink]="l.url"
+                  routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: false }"
+                >
+                  <ion-icon [name]="l.icon" aria-hidden="true" />
+                  <span>{{ l.label }}</span>
+                </a>
+              </ion-menu-toggle>
+            }
+          }
+        </nav>
+
+        <div class="new-actions">
+          <ion-menu-toggle [autoHide]="false">
+            <a class="new-bill new-job" routerLink="/jobs/new">
+              <ion-icon name="add-outline" aria-hidden="true" />
+              New job
+            </a>
+          </ion-menu-toggle>
+          <ion-menu-toggle [autoHide]="false">
+            <a class="new-bill" routerLink="/bills/new">
+              <ion-icon name="add-outline" aria-hidden="true" />
+              New bill
+            </a>
+          </ion-menu-toggle>
+        </div>
+      </div>
+    </ion-content>
+
+    <ion-footer class="menu-footer">
+      <div class="user">
+        <span class="avatar neutral">{{ (user()?.name ?? 'O').charAt(0) }}</span>
+        <span class="user-text">
+          <strong>{{ user()?.name ?? 'Owner' }}</strong>
+          <small>{{ user()?.phone }}</small>
+        </span>
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="toggleTheme()"
+          [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+        >
+          <ion-icon [name]="isDark() ? 'sunny-outline' : 'moon-outline'" />
+        </button>
+        <button type="button" class="icon-btn" (click)="logout()" aria-label="Sign out">
+          <ion-icon name="log-out-outline" />
+        </button>
+      </div>
+    </ion-footer>
+  </ion-menu>
+
+  <div class="ion-page" id="main">
+    <ion-router-outlet [class.with-nav]="!hideNav()" />
+
+    @if (!hideNav()) {
+      <nav class="bottom-nav" aria-label="Quick">
+        @for (t of tabs.slice(0, 2); track t.url) {
+          <a [routerLink]="t.url" routerLinkActive="active">
+            <ion-icon [name]="t.icon" aria-hidden="true" />
+            <span>{{ t.label }}</span>
+          </a>
+        }
+        <a class="fab" routerLink="/bills/new" aria-label="New bill">
+          <ion-icon name="add-outline" aria-hidden="true" />
+        </a>
+        @for (t of tabs.slice(2); track t.url) {
+          <a [routerLink]="t.url" routerLinkActive="active">
+            <ion-icon [name]="t.icon" aria-hidden="true" />
+            <span>{{ t.label }}</span>
+          </a>
+        }
+      </nav>
+    }
+  </div>
+</ion-split-pane>

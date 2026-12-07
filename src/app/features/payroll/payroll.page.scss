@@ -1,0 +1,125 @@
+.tabs {
+  max-width: 480px;
+}
+
+.row-title,
+.row-sub {
+  display: block;
+}
+
+.row.static {
+  cursor: default;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stepper-label {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+
+  strong {
+    font-size: 16px;
+  }
+
+  input {
+    font: inherit;
+    font-size: 13px;
+    color: var(--bt-text-2);
+    background: var(--bt-surface-2);
+    border: 1px solid var(--bt-border);
+    border-radius: 10px;
+    padding: 4px 8px;
+  }
+}
+
+/* P / H / A control */
+.marks {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 12px;
+  background: var(--bt-surface-2);
+  border: 1px solid var(--bt-border);
+}
+
+.mark {
+  width: 38px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--bt-text-3);
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    color 0.12s;
+
+  &:hover {
+    background: var(--bt-tint-neutral);
+  }
+
+  &.on.mark-P {
+    background: var(--ion-color-success);
+    color: var(--ion-color-success-contrast);
+  }
+
+  &.on.mark-H {
+    background: var(--ion-color-warning);
+    color: var(--ion-color-warning-contrast);
+  }
+
+  &.on.mark-A {
+    background: var(--ion-color-danger);
+    color: var(--ion-color-danger-contrast);
+  }
+}
+
+/* Salary sheet */
+.sheet-head {
+  flex-wrap: wrap;
+}
+
+.pay-from {
+  max-width: 200px;
+  --background: var(--bt-surface);
+  --border-radius: 12px;
+}
+
+.who {
+  font-weight: 400;
+
+  strong,
+  span {
+    display: block;
+  }
+}
+
+.days {
+  display: block;
+}
+
+.actions {
+  ion-button {
+    margin: 0 0 0 4px;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

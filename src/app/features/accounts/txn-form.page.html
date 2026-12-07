@@ -1,0 +1,202 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/accounts" text="" />
+    </ion-buttons>
+    <ion-title>{{ notFound() ? 'Entry' : title() }}</ion-title>
+    @if (editing() && editing()!.refType !== 'fuel') {
+    <ion-buttons slot="end">
+      <ion-button color="danger" (click)="remove()" aria-label="Delete entry">
+        <ion-icon slot="icon-only" name="trash-outline" />
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (notFound()) {
+  <app-empty-state icon="wallet-outline" title="Entry not found" message="It may have been deleted.">
+    <ion-button routerLink="/accounts">Back to accounts</ion-button>
+  </app-empty-state>
+  } @else if (editing()?.refType === 'fuel') {
+  <div class="page-wrap narrow">
+    <section class="panel note-card">
+      <ion-icon name="information-circle-outline" aria-hidden="true" />
+      <div>
+        <p>
+          This {{ editing()!.amount | inr }} Diesel expense was written by a fuel entry paid on the spot. Edit or delete
+          the fuel entry and this cash-book line follows.
+        </p>
+        <ion-button [routerLink]="['/fuel', editing()!.refId, 'edit']">
+          <ion-icon slot="start" name="water-outline" />
+          Open fuel entry
+        </ion-button>
+      </div>
+    </section>
+  </div>
+  } @else {
+  <form id="txn-form" class="page-wrap narrow" (ngSubmit)="save()" aria-label="Transaction">
+    <section class="panel">
+      @if (editing(); as e) { @if (refLabel(e); as ref) {
+      <p class="ref-note">
+        @if (ref.link) {
+        <a [routerLink]="ref.link">{{ ref.text }}</a>
+        } @else { {{ ref.text }} }
+      </p>
+      } }
+
+      <div class="form-grid two">
+        <div class="span-all">
+          <span class="field-label" id="kind-label">Type</span>
+          <ion-segment
+            class="kind-seg"
+            name="kind"
+            [ngModel]="m.kind"
+            (ngModelChange)="onKind($event)"
+            aria-labelledby="kind-label"
+          >
+            <ion-segment-button value="in">Money in</ion-segment-button>
+            <ion-segment-button value="out">Money out</ion-segment-button>
+            <ion-segment-button value="transfer">Transfer</ion-segment-button>
+          </ion-segment>
+        </div>
+
+        <ion-input
+          name="amount"
+          type="number"
+          inputmode="decimal"
+          min="0"
+          label="Amount ₹"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="m.amount"
+          required
+        />
+        <ion-input
+          name="date"
+          type="date"
+          label="Date"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="m.date"
+          required
+        />
+
+        <ion-select
+          name="account"
+          [label]="m.kind === 'in' ? 'Received into' : m.kind === 'out' ? 'Paid from' : 'From account'"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [(ngModel)]="m.accountId"
+          required
+        >
+          @for (a of accounts(); track a.id) {
+          <ion-select-option [value]="a.id">{{ a.name }}</ion-select-option>
+          }
+        </ion-select>
+
+        @if (m.kind === 'transfer') {
+        <ion-select
+          name="toAccount"
+          label="To account"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [(ngModel)]="m.toAccountId"
+          required
+        >
+          @for (a of accounts(); track a.id) {
+          <ion-select-option [value]="a.id" [disabled]="a.id === m.accountId">{{ a.name }}</ion-select-option>
+          }
+        </ion-select>
+        } @else {
+        <ion-select
+          name="category"
+          label="Category"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [(ngModel)]="m.category"
+          required
+        >
+          @for (c of categoryOptions; track c) {
+          <ion-select-option [value]="c">{{ c }}</ion-select-option>
+          }
+        </ion-select>
+
+        <ion-select
+          name="party"
+          [label]="m.kind === 'in' ? 'Received from (optional)' : 'Paid to (optional)'"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          placeholder="Nobody in particular"
+          [(ngModel)]="m.partyId"
+        >
+          <ion-select-option value="">Nobody in particular</ion-select-option>
+          @for (p of parties(); track p.id) {
+          <ion-select-option [value]="p.id">{{ p.name }} · {{ partyKind[p.kind] }}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select
+          name="vehicle"
+          label="Vehicle (optional)"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          placeholder="Not for a vehicle"
+          [(ngModel)]="m.vehicleId"
+        >
+          <ion-select-option value="">Not for a vehicle</ion-select-option>
+          @for (v of vehicles(); track v.id) {
+          <ion-select-option [value]="v.id">{{ v.name }}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select
+          name="employee"
+          label="Staff member (optional)"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          placeholder="None"
+          [(ngModel)]="m.employeeId"
+        >
+          <ion-select-option value="">None</ion-select-option>
+          @for (e of employees; track e.id) {
+          <ion-select-option [value]="e.id">{{ e.name }}</ion-select-option>
+          }
+        </ion-select>
+        }
+
+        <ion-textarea
+          name="note"
+          label="Note"
+          labelPlacement="stacked"
+          fill="outline"
+          [autoGrow]="true"
+          class="span-all"
+          [(ngModel)]="m.note"
+        />
+      </div>
+    </section>
+  </form>
+  }
+</ion-content>
+
+@if (!notFound() && editing()?.refType !== 'fuel') {
+<ion-footer class="bt-footer">
+  <div class="form-footer">
+    <div>
+      <div class="total-label">{{ m.kind === 'in' ? 'Money in' : m.kind === 'out' ? 'Money out' : 'Transfer' }}</div>
+      <div class="total-value" [class.pos]="m.kind === 'in'" [class.neg]="m.kind === 'out'">
+        {{ m.amount || 0 | inr }}
+      </div>
+    </div>
+    <ion-button type="submit" form="txn-form" color="secondary" size="large"
+      >{{ editing() ? 'Save changes' : 'Save' }}</ion-button
+    >
+  </div>
+</ion-footer>
+}

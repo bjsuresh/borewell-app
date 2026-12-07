@@ -1,0 +1,207 @@
+.detail-layout {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 992px) {
+  .detail-layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+}
+
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+
+.cap {
+  display: block;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bt-text-3);
+}
+
+/* ---------- Slip ---------- */
+
+.slip {
+  padding: 22px;
+  border-top: 6px solid var(--ion-color-secondary);
+}
+
+.slip-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px dashed var(--bt-border);
+
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--bt-text-3);
+  }
+}
+
+.slip-no {
+  text-align: right;
+  display: grid;
+  align-content: start;
+  font-size: 12px;
+  color: var(--bt-text-3);
+
+  span:first-child {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 650;
+  }
+
+  strong {
+    font-size: 18px;
+    color: var(--bt-text);
+  }
+}
+
+.slip-parties,
+.slip-work {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px dashed var(--bt-border);
+
+  strong {
+    display: block;
+    font-size: 15px;
+  }
+
+  span:not(.cap) {
+    display: block;
+    font-size: 13px;
+    color: var(--bt-text-3);
+  }
+}
+
+.slip-work {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.slip-table {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 8px 4px;
+    text-align: right;
+    border-bottom: 1px solid var(--bt-border);
+  }
+
+  th:first-child,
+  td:first-child {
+    text-align: left;
+  }
+
+  thead th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--bt-text-3);
+  }
+}
+
+.slip-totals {
+  max-width: 380px;
+  margin-left: auto;
+}
+
+.slip-notes {
+  margin: 16px 0 0;
+  font-size: 14px;
+}
+
+.slip-foot {
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--bt-text-3);
+}
+
+/* ---------- Side ---------- */
+
+.status-card {
+  display: grid;
+  gap: 12px;
+}
+
+.due {
+  span {
+    display: block;
+    font-size: 13px;
+    color: var(--bt-text-3);
+  }
+
+  strong {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pay-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  ion-button {
+    flex: 1 1 auto;
+    margin: 0;
+  }
+}
+
+.row-title,
+.row-sub {
+  display: block;
+}
+
+.pad {
+  padding: 0 16px 16px;
+}
+
+@media (max-width: 599px) {
+  .slip {
+    padding: 18px 16px;
+  }
+
+  .slip-head {
+    flex-direction: column;
+  }
+
+  .slip-no {
+    text-align: left;
+  }
+
+  .slip-work {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

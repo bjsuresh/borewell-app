@@ -1,0 +1,536 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Settings</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap narrow">
+    <nav class="chip-row jump" aria-label="Settings sections">
+      @for (s of sections; track s.id) {
+      <button type="button" class="chip" (click)="jump(s.id)">{{ s.label }}</button>
+      }
+    </nav>
+
+    <!-- Company -->
+    <section class="panel section" id="set-company" aria-labelledby="h-company">
+      <div class="panel-head">
+        <div>
+          <h2 id="h-company">Company</h2>
+          <p>Printed on point slips and reports.</p>
+        </div>
+      </div>
+      <form class="form-grid two" (ngSubmit)="saveCompany()" aria-labelledby="h-company">
+        <ion-input
+          name="cname"
+          label="Business name"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="organization"
+          [(ngModel)]="company.name"
+          required
+        />
+        <ion-input
+          name="owner"
+          label="Owner"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="name"
+          [(ngModel)]="company.owner"
+        />
+        <ion-input
+          name="cphone"
+          type="tel"
+          inputmode="tel"
+          label="Phone"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="tel"
+          [(ngModel)]="company.phone"
+        />
+        <ion-input
+          name="gstin"
+          label="GSTIN (optional)"
+          labelPlacement="stacked"
+          fill="outline"
+          maxlength="15"
+          [(ngModel)]="company.gstin"
+        />
+        <ion-textarea
+          class="span-all"
+          name="address"
+          label="Address"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="street-address"
+          [autoGrow]="true"
+          [(ngModel)]="company.address"
+        />
+        <div class="actions span-all">
+          <ion-button type="submit">Save company</ion-button>
+        </div>
+      </form>
+    </section>
+
+    <!-- GST & invoices -->
+    <section class="panel section" id="set-gst" aria-labelledby="h-gst">
+      <div class="panel-head">
+        <div>
+          <h2 id="h-gst">GST &amp; invoices</h2>
+          <p>Printed on quotations and tax invoices. Next invoice: <strong>{{ nextDocPreview('invoice') }}</strong>.</p>
+        </div>
+      </div>
+      <form class="form-grid two" (ngSubmit)="saveGst()" aria-labelledby="h-gst">
+        <ion-input
+          name="gstState"
+          label="State of registration"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="address-level1"
+          helperText="Customers in another state are charged IGST"
+          [(ngModel)]="company.state"
+        />
+        <ion-input
+          name="upi"
+          label="UPI ID for the pay QR"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="off"
+          helperText="Leave empty to print invoices without a QR"
+          [(ngModel)]="company.upiId"
+        />
+        <ion-input
+          name="bankName"
+          label="Bank name"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="company.bankName"
+        />
+        <ion-input
+          name="bankAccount"
+          label="Account number"
+          labelPlacement="stacked"
+          fill="outline"
+          inputmode="numeric"
+          autocomplete="off"
+          [(ngModel)]="company.bankAccount"
+        />
+        <ion-input
+          name="ifsc"
+          label="IFSC"
+          labelPlacement="stacked"
+          fill="outline"
+          maxlength="11"
+          autocapitalize="characters"
+          [(ngModel)]="company.ifsc"
+        />
+        <ion-select
+          name="gstRate"
+          label="Default GST % on new lines"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [(ngModel)]="gst.defaultGstRate"
+        >
+          @for (r of gstRates; track r) {
+          <ion-select-option [value]="r">{{ r }}%</ion-select-option>
+          }
+        </ion-select>
+        <ion-input
+          name="dueDays"
+          type="number"
+          inputmode="numeric"
+          min="0"
+          label="Invoice due after (days)"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="gst.invoiceDueDays"
+        />
+        @for (k of docKinds; track k.key) {
+        <ion-input
+          [name]="'prefix-' + k.key"
+          [label]="k.label + ' number prefix'"
+          labelPlacement="stacked"
+          fill="outline"
+          maxlength="6"
+          autocapitalize="characters"
+          [helperText]="'Next: ' + nextDocPreview(k.key)"
+          [(ngModel)]="gst.docPrefixes[k.key]"
+        />
+        }
+        <ion-textarea
+          class="span-all"
+          name="terms"
+          label="Terms printed on invoices"
+          labelPlacement="stacked"
+          fill="outline"
+          [autoGrow]="true"
+          [(ngModel)]="gst.invoiceTerms"
+        />
+        <p class="muted small span-all">Numbers run per financial year (April–March) and restart at 0001 each April.</p>
+        <div class="actions span-all">
+          <ion-button type="submit">Save GST settings</ion-button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Billing -->
+    <section class="panel section" id="set-billing" aria-labelledby="h-billing">
+      <div class="panel-head">
+        <div>
+          <h2 id="h-billing">Billing</h2>
+          <p>Next bill will be <strong>{{ nextBillPreview }}</strong>.</p>
+        </div>
+      </div>
+      <form class="form-grid three" (ngSubmit)="saveBilling()" aria-labelledby="h-billing">
+        <ion-input
+          name="prefix"
+          label="Bill number prefix"
+          labelPlacement="stacked"
+          fill="outline"
+          maxlength="8"
+          [(ngModel)]="billing.billPrefix"
+        />
+        <ion-input
+          name="nextNo"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          label="Next bill number"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="billing.nextBillNo"
+        />
+        <ion-input
+          name="diesel"
+          type="number"
+          inputmode="decimal"
+          min="0"
+          label="Diesel rate ₹ / L"
+          labelPlacement="stacked"
+          fill="outline"
+          helperText="Default for new entries"
+          [(ngModel)]="billing.defaultDieselRate"
+        />
+        <div class="actions span-all">
+          <ion-button type="submit">Save billing</ion-button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Step rates -->
+    <section class="panel section" id="set-rates" aria-labelledby="h-rates">
+      <div class="panel-head">
+        <div>
+          <h2 id="h-rates">Step rates</h2>
+          <p>
+            Rate per foot for each depth band. Each band starts where the last one ends; deeper than the last band uses
+            its rate.
+          </p>
+        </div>
+      </div>
+      <form (ngSubmit)="saveSlabs()" aria-labelledby="h-rates">
+        <div class="slab-grid" role="group" aria-label="Rate slabs">
+          <span class="col-head">From ft</span>
+          <span class="col-head">To ft</span>
+          <span class="col-head">₹ / ft</span>
+          <span></span>
+          @for (s of slabs; track $index; let i = $index) {
+          <ion-input
+            [name]="'f' + i"
+            type="number"
+            inputmode="numeric"
+            fill="outline"
+            [attr.aria-label]="'Slab ' + (i + 1) + ' from'"
+            [(ngModel)]="s.from"
+          />
+          <ion-input
+            [name]="'t' + i"
+            type="number"
+            inputmode="numeric"
+            fill="outline"
+            [attr.aria-label]="'Slab ' + (i + 1) + ' to'"
+            [(ngModel)]="s.to"
+          />
+          <ion-input
+            [name]="'r' + i"
+            type="number"
+            inputmode="decimal"
+            fill="outline"
+            [attr.aria-label]="'Slab ' + (i + 1) + ' rate'"
+            [(ngModel)]="s.rate"
+          />
+          <ion-button fill="clear" color="medium" (click)="removeSlab(i)" [attr.aria-label]="'Remove slab ' + (i + 1)">
+            <ion-icon slot="icon-only" name="close-circle-outline" />
+          </ion-button>
+          }
+        </div>
+        @if (slabError()) {
+        <ion-note color="danger" class="slab-error" role="alert">{{ slabError() }}</ion-note>
+        }
+
+        <div class="preview">
+          <ion-input
+            name="previewDepth"
+            type="number"
+            inputmode="numeric"
+            label="Try a depth (ft)"
+            labelPlacement="stacked"
+            fill="outline"
+            [(ngModel)]="previewDepth"
+          />
+          <p>
+            Drilling charge
+            <strong class="money">{{ ratePreview | inr }}</strong>
+          </p>
+        </div>
+
+        <div class="actions">
+          <ion-button fill="outline" (click)="addSlab()"><ion-icon slot="start" name="add" />Add slab</ion-button>
+          <ion-button fill="clear" color="medium" (click)="resetSlabsFromSaved()">Undo changes</ion-button>
+          <ion-button type="submit">Save step rates</ion-button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Presets -->
+    <section class="panel section" id="set-presets" aria-labelledby="h-presets">
+      <div class="panel-head">
+        <div>
+          <h2 id="h-presets">Bill presets</h2>
+          <p>Quick-add buttons in the bill form.</p>
+        </div>
+      </div>
+      <form (ngSubmit)="savePresets()" aria-labelledby="h-presets">
+        <span class="field-label">Casing pipe and default rate per foot</span>
+        <div class="line-editor">
+          @for (c of casing; track $index; let i = $index) {
+          <div class="preset-row">
+            <ion-input [name]="'cl' + i" label="Casing" labelPlacement="stacked" fill="outline" [(ngModel)]="c.label" />
+            <ion-input
+              [name]="'cr' + i"
+              type="number"
+              inputmode="decimal"
+              label="₹ / ft"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="c.rate"
+            />
+            <ion-button fill="clear" color="medium" (click)="removeFrom(casing, i)" aria-label="Remove casing preset">
+              <ion-icon slot="icon-only" name="close-circle-outline" />
+            </ion-button>
+          </div>
+          }
+          <ion-button class="add-line" fill="outline" size="small" (click)="addCasing()"
+            ><ion-icon slot="start" name="add" />Add casing</ion-button
+          >
+        </div>
+
+        <span class="field-label spaced">Extra charges</span>
+        <div class="tag-list">
+          @for (x of extras; track x; let i = $index) {
+          <span class="tag tag--primary removable">
+            {{ x }}
+            <button type="button" (click)="removeFrom(extras, i)" [attr.aria-label]="'Remove ' + x">
+              <ion-icon name="close" />
+            </button>
+          </span>
+          }
+        </div>
+        <div class="add-row">
+          <ion-input
+            name="newExtra"
+            label="New extra charge"
+            labelPlacement="stacked"
+            fill="outline"
+            [(ngModel)]="newExtra"
+            (keydown.enter)="$event.preventDefault(); addExtra()"
+          />
+          <ion-button fill="outline" (click)="addExtra()">Add</ion-button>
+        </div>
+
+        <div class="actions">
+          <ion-button type="submit">Save presets</ion-button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Categories -->
+    <section class="panel section" id="set-categories" aria-labelledby="h-cats">
+      <div class="panel-head">
+        <div>
+          <h2 id="h-cats">Categories</h2>
+          <p>Used when recording money in and out. Removing one does not change past entries.</p>
+        </div>
+        <ion-button fill="clear" size="small" routerLink="/accounts">
+          <ion-icon slot="start" name="wallet-outline" />
+          Accounts
+        </ion-button>
+      </div>
+      <form (ngSubmit)="saveCategories()" aria-labelledby="h-cats">
+        <span class="field-label">Money in</span>
+        <div class="tag-list">
+          @for (c of income; track c; let i = $index) {
+          <span class="tag tag--success removable">
+            {{ c }}
+            <button type="button" (click)="removeFrom(income, i)" [attr.aria-label]="'Remove ' + c">
+              <ion-icon name="close" />
+            </button>
+          </span>
+          }
+        </div>
+        <div class="add-row">
+          <ion-input
+            name="newIncome"
+            label="New income category"
+            labelPlacement="stacked"
+            fill="outline"
+            [(ngModel)]="newIncome"
+            (keydown.enter)="$event.preventDefault(); addCategory('income')"
+          />
+          <ion-button fill="outline" (click)="addCategory('income')">Add</ion-button>
+        </div>
+
+        <span class="field-label spaced">Money out</span>
+        <div class="tag-list">
+          @for (c of expense; track c; let i = $index) {
+          <span class="tag tag--danger removable">
+            {{ c }}
+            <button type="button" (click)="removeFrom(expense, i)" [attr.aria-label]="'Remove ' + c">
+              <ion-icon name="close" />
+            </button>
+          </span>
+          }
+        </div>
+        <div class="add-row">
+          <ion-input
+            name="newExpense"
+            label="New expense category"
+            labelPlacement="stacked"
+            fill="outline"
+            [(ngModel)]="newExpense"
+            (keydown.enter)="$event.preventDefault(); addCategory('expense')"
+          />
+          <ion-button fill="outline" (click)="addCategory('expense')">Add</ion-button>
+        </div>
+
+        <div class="actions">
+          <ion-button type="submit">Save categories</ion-button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Appearance -->
+    <section class="panel section" id="set-look" aria-labelledby="h-look">
+      <div class="panel-head">
+        <div>
+          <h2 id="h-look">Appearance</h2>
+          <p>System follows your phone or computer setting.</p>
+        </div>
+      </div>
+      <ion-segment
+        [value]="theme()"
+        (ionChange)="setTheme($event.detail.value)"
+        aria-labelledby="h-look"
+        class="theme-seg"
+      >
+        <ion-segment-button value="system"><ion-label>System</ion-label></ion-segment-button>
+        <ion-segment-button value="light"><ion-label>Light</ion-label></ion-segment-button>
+        <ion-segment-button value="dark"><ion-label>Dark</ion-label></ion-segment-button>
+      </ion-segment>
+    </section>
+
+    <!-- Security -->
+    <section class="panel section" id="set-security" aria-labelledby="h-sec">
+      <div class="panel-head">
+        <div>
+          <h2 id="h-sec">Security</h2>
+          <p>
+            The PIN guards this device only. Signed in as {{ user()?.name ?? 'Owner' }}{{ user()?.phone ? ' · ' +
+            user()?.phone : '' }}.
+          </p>
+        </div>
+      </div>
+      <form class="form-grid three" (ngSubmit)="changePin()" aria-label="Change PIN">
+        <ion-input
+          name="pinCur"
+          type="password"
+          inputmode="numeric"
+          maxlength="4"
+          autocomplete="current-password"
+          label="Current PIN"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="pin.current"
+        />
+        <ion-input
+          name="pinNew"
+          type="password"
+          inputmode="numeric"
+          maxlength="4"
+          autocomplete="new-password"
+          label="New PIN"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="pin.next"
+        />
+        <ion-input
+          name="pinConfirm"
+          type="password"
+          inputmode="numeric"
+          maxlength="4"
+          autocomplete="new-password"
+          label="Repeat new PIN"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="pin.confirm"
+        />
+        <div class="actions span-all">
+          <ion-button fill="outline" color="medium" (click)="signOut()">
+            <ion-icon slot="start" name="log-out-outline" />
+            Sign out
+          </ion-button>
+          <ion-button type="submit">Change PIN</ion-button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Data -->
+    <section class="panel section" id="set-data" aria-labelledby="h-data">
+      <div class="panel-head">
+        <div>
+          <h2 id="h-data">Backup &amp; data</h2>
+          <p>Data is stored on this device. Download a backup regularly and keep it somewhere safe.</p>
+        </div>
+      </div>
+      <div class="data-actions">
+        <button type="button" class="data-btn" (click)="exportBackup()">
+          <ion-icon name="cloud-download-outline" aria-hidden="true" />
+          <span><strong>Download backup</strong><small>Save everything as a .json file</small></span>
+        </button>
+        <button type="button" class="data-btn" (click)="fileInput.click()">
+          <ion-icon name="cloud-upload-outline" aria-hidden="true" />
+          <span><strong>Restore backup</strong><small>Replace this device’s data from a file</small></span>
+        </button>
+        <input #fileInput type="file" accept="application/json,.json" hidden (change)="importBackup($event)" />
+        <button type="button" class="data-btn" (click)="loadDemo()">
+          <ion-icon name="flask-outline" aria-hidden="true" />
+          <span><strong>Load demo data</strong><small>Sample two-rig business to explore</small></span>
+        </button>
+        <button type="button" class="data-btn danger" (click)="eraseAll()">
+          <ion-icon name="trash-outline" aria-hidden="true" />
+          <span><strong>Erase all data</strong><small>Start fresh; cannot be undone</small></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section class="panel section about" aria-labelledby="h-about">
+      <h2 id="h-about">{{ appName }} <span class="muted">v{{ version }}</span></h2>
+      <p class="muted">{{ tagline }}. Data is stored on this device; nothing is sent to a server.</p>
+    </section>
+  </div>
+</ion-content>

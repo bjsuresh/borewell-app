@@ -1,0 +1,168 @@
+.detail-layout {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 992px) {
+  .detail-layout {
+    grid-template-columns: 320px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .side {
+    position: sticky;
+    top: 8px;
+  }
+}
+
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.profile {
+  display: grid;
+  gap: 16px;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  h1 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.avatar.big {
+  width: 52px;
+  height: 52px;
+  font-size: 22px;
+  border-radius: 16px;
+}
+
+.balance {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--bt-tint-neutral);
+
+  span {
+    display: block;
+    font-size: 13px;
+    color: var(--bt-text-3);
+  }
+
+  strong {
+    display: block;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  small {
+    color: var(--bt-text-3);
+  }
+
+  &.receive {
+    background: var(--bt-tint-success);
+
+    strong {
+      color: var(--ion-color-success);
+    }
+  }
+
+  &.pay {
+    background: var(--bt-tint-danger);
+
+    strong {
+      color: var(--ion-color-danger);
+    }
+  }
+}
+
+.actions {
+  display: grid;
+  gap: 4px;
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+.contact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.contact-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--bt-border);
+  color: var(--bt-text);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+
+  ion-icon {
+    font-size: 18px;
+    color: var(--ion-color-primary);
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.notes {
+  margin: 0;
+  font-size: 14px;
+  color: var(--bt-text-2);
+}
+
+.particulars {
+  white-space: normal;
+  min-width: 180px;
+
+  a {
+    color: var(--ion-color-primary);
+    text-decoration: none;
+    font-weight: 600;
+  }
+}
+
+.row-title,
+.row-sub {
+  display: block;
+}
+
+.row-end .row-sub {
+  margin-top: 4px;
+}
+
+.pad {
+  padding: 0 16px 16px;
+}
+
+/* Particulars read as text, so align them left like the date. */
+.data-table th:nth-child(2),
+.data-table td:nth-child(2) {
+  text-align: left;
+  white-space: normal;
+}

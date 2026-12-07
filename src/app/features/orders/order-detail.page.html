@@ -1,0 +1,162 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/orders" text="" />
+    </ion-buttons>
+    <ion-title>{{ order()?.orderNo ?? 'Order' }}</ion-title>
+    @if (order(); as o) {
+    <ion-buttons slot="end">
+      @if (o.status === 'draft' || o.status === 'confirmed') {
+      <ion-button [routerLink]="['/orders', o.id, 'edit']" aria-label="Edit order">
+        <ion-icon slot="icon-only" name="create-outline" />
+      </ion-button>
+      }
+      <ion-button (click)="remove()" color="danger" aria-label="Delete order">
+        <ion-icon slot="icon-only" name="trash-outline" />
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (order(); as o) {
+  <div class="page-wrap">
+    <div class="detail-layout">
+      <!-- Order document -->
+      <article class="panel doc print-area" aria-label="Order">
+        <header class="doc-head">
+          <div>
+            <h1>{{ company().name }}</h1>
+            <p>{{ company().address }}</p>
+            <p>{{ company().phone }}</p>
+          </div>
+          <div class="doc-no">
+            <span>{{ kindLabel[o.kind] }} order</span>
+            <strong>{{ o.orderNo }}</strong>
+            <span>{{ o.date | day }}</span>
+          </div>
+        </header>
+
+        <div class="doc-parties">
+          <div>
+            <span class="cap">{{ o.kind === 'purchase' ? 'Vendor' : 'Customer' }}</span>
+            <strong>{{ party()?.name ?? '—' }}</strong>
+            <span>{{ party()?.place }}{{ party()?.phone ? ' · ' + party()?.phone : '' }}</span>
+          </div>
+          <div>
+            <span class="cap">{{ o.kind === 'purchase' ? 'Deliver to' : 'Dispatch from' }}</span>
+            <strong>{{ o.warehouseId | lookup: 'warehouses' }}</strong>
+            <span>
+              @if (o.completedOn) { {{ o.kind === 'purchase' ? 'Received' : 'Delivered' }} {{ o.completedOn | day }} }
+              @else { Not yet {{ verb() }} }
+            </span>
+          </div>
+        </div>
+
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Qty</th>
+                <th scope="col">Rate</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of lines(); track $index) {
+              <tr>
+                <td>{{ l.item?.name ?? 'Deleted item' }}</td>
+                <td>{{ l.qty | num }} {{ l.item?.unit }}</td>
+                <td>{{ l.rate | inr }}</td>
+                <td>{{ l.amount | inr }}</td>
+              </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3">Total</td>
+                <td>{{ o.total | inr }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        @if (o.notes) {
+        <p class="doc-notes"><span class="cap">Notes</span>{{ o.notes }}</p>
+        }
+      </article>
+
+      <!-- Status & actions -->
+      <aside class="side no-print">
+        <section class="panel status-card" aria-label="Status">
+          <span [class]="'tag tag--' + statusTone[o.status]">{{ status() }}</span>
+          <div class="big">
+            <span>Order total</span>
+            <strong>{{ o.total | inr }}</strong>
+          </div>
+
+          @if (o.status === 'draft') {
+          <ion-button expand="block" (click)="confirmOrder()">
+            <ion-icon slot="start" name="send-outline" />
+            Confirm order
+          </ion-button>
+          } @if (o.status === 'draft' || o.status === 'confirmed') {
+          <ion-button expand="block" color="secondary" (click)="complete()">
+            <ion-icon slot="start" name="checkmark-circle-outline" />
+            {{ o.kind === 'purchase' ? 'Mark received' : 'Mark delivered' }}
+          </ion-button>
+          } @if (o.status !== 'cancelled') {
+          <ion-button expand="block" fill="outline" routerLink="/accounts/new" [queryParams]="payment()">
+            <ion-icon slot="start" name="wallet-outline" />
+            {{ o.kind === 'purchase' ? 'Record payment to vendor' : 'Record receipt' }}
+          </ion-button>
+          }
+          <div class="minor-actions">
+            <ion-button fill="clear" size="small" (click)="print()">
+              <ion-icon slot="start" name="print-outline" />
+              Print
+            </ion-button>
+            @if (o.status === 'draft' || o.status === 'confirmed') {
+            <ion-button fill="clear" size="small" color="danger" (click)="cancel()">
+              <ion-icon slot="start" name="close-circle-outline" />
+              Cancel order
+            </ion-button>
+            }
+          </div>
+
+          @if (o.status === 'completed') {
+          <p class="muted small note">
+            <ion-icon name="cube-outline" aria-hidden="true" />
+            {{ posted() }} stock {{ posted() === 1 ? 'movement' : 'movements' }} posted to {{ o.warehouseId | lookup:
+            'warehouses' }}.
+          </p>
+          }
+        </section>
+
+        @if (party(); as p) {
+        <section class="panel" aria-labelledby="party-title">
+          <div class="panel-head">
+            <h2 id="party-title">{{ p.name }}</h2>
+            <ion-button fill="clear" size="small" [routerLink]="['/people', p.id]">Ledger</ion-button>
+          </div>
+          <dl class="kv">
+            <dt>Type</dt>
+            <dd>{{ partyKind[p.kind] }}</dd>
+            <dt class="total">{{ balance() >= 0 ? 'They owe you' : 'You owe them' }}</dt>
+            <dd class="total" [class.pos]="balance() > 0" [class.neg]="balance() < 0">
+              {{ (balance() < 0 ? -balance() : balance()) | inr }}
+            </dd>
+          </dl>
+        </section>
+        }
+      </aside>
+    </div>
+  </div>
+  } @else {
+  <app-empty-state icon="cart-outline" title="Order not found" message="It may have been deleted.">
+    <ion-button routerLink="/orders">Back to orders</ion-button>
+  </app-empty-state>
+  }
+</ion-content>

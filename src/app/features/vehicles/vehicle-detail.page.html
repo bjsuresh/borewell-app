@@ -1,0 +1,192 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/vehicles" text="" />
+    </ion-buttons>
+    <ion-title>{{ vehicle()?.name ?? 'Vehicle' }}</ion-title>
+    @if (vehicle(); as v) {
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="['/vehicles', v.id, 'edit']" aria-label="Edit vehicle">
+        <ion-icon slot="icon-only" name="create-outline" />
+      </ion-button>
+      <ion-button (click)="remove()" color="danger" aria-label="Delete vehicle">
+        <ion-icon slot="icon-only" name="trash-outline" />
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (vehicle(); as v) {
+  <div class="page-wrap">
+    <section class="hero" aria-labelledby="veh-title">
+      <p class="hero-eyebrow">{{ kindLabel[v.kind] }} · {{ statusLabel[v.status] }}</p>
+      <h1 id="veh-title" class="hero-title">{{ v.name }}</h1>
+      <p class="hero-sub">{{ v.regNo }}{{ v.make ? ' · ' + v.make : '' }}</p>
+      <div class="hero-actions">
+        <ion-button color="secondary" [routerLink]="['/fuel/new']" [queryParams]="{ vehicleId: v.id }">
+          <ion-icon slot="start" name="water-outline" />
+          Add diesel
+        </ion-button>
+        <ion-button
+          fill="outline"
+          class="hero-ghost"
+          [routerLink]="['/accounts/new']"
+          [queryParams]="{ kind: 'out', vehicleId: v.id }"
+        >
+          <ion-icon slot="start" name="remove-circle-outline" />
+          Add expense
+        </ion-button>
+      </div>
+    </section>
+
+    <div class="section">
+      <app-period-filter [(range)]="range" />
+    </div>
+
+    @if (summary(); as s) {
+    <div class="kpi-grid section">
+      <app-stat-card
+        label="Billed"
+        [value]="(s.billed | inr)"
+        [hint]="s.points + ' points · ' + (s.feet | num) + ' ft'"
+        icon="receipt-outline"
+        tone="success"
+      />
+      <app-stat-card
+        label="Company diesel"
+        [value]="(s.companyDiesel | inr)"
+        [hint]="(s.companyLitres | num) + ' L bought'"
+        icon="water-outline"
+        tone="primary"
+      />
+      <app-stat-card label="Other expenses" [value]="(s.expenses | inr)" icon="remove-circle-outline" tone="warning" />
+      <app-stat-card
+        label="Profit"
+        [value]="(s.profit | inr)"
+        [hint]="s.profit >= 0 ? 'Billed − diesel − expenses' : 'Costs exceed billing'"
+        icon="trending-up-outline"
+        [tone]="s.profit >= 0 ? 'success' : 'danger'"
+      />
+    </div>
+
+    <div class="grid-2 section">
+      <div class="col">
+        <section class="panel" aria-labelledby="work-title">
+          <div class="panel-head">
+            <h2 id="work-title">Work &amp; diesel</h2>
+          </div>
+          <dl class="kv">
+            <dt>Points drilled</dt>
+            <dd>{{ s.points }}</dd>
+            <dt>Feet drilled</dt>
+            <dd>{{ s.feet | num }} ft</dd>
+            <dt>Average depth</dt>
+            <dd>{{ s.points ? (s.feet / s.points | num) : 0 }} ft</dd>
+            <dt>Company diesel</dt>
+            <dd>{{ s.companyLitres | num }} L</dd>
+            <dt>Agent diesel</dt>
+            <dd>{{ s.agentLitres | num }} L <span class="muted small">({{ s.agentDiesel | inr }} off bills)</span></dd>
+            <dt class="total">Feet per litre</dt>
+            <dd class="total">{{ s.feetPerLitre | num }}</dd>
+          </dl>
+        </section>
+
+        <section class="panel flush" aria-labelledby="vb-title">
+          <div class="panel-head">
+            <h2 id="vb-title">Bills</h2>
+          </div>
+          <div class="row-list">
+            @for (b of bills(); track b.id) {
+            <a class="row" [routerLink]="['/bills', b.id]">
+              <span class="avatar accent" aria-hidden="true"><ion-icon name="receipt-outline" /></span>
+              <span class="row-main">
+                <span class="row-title">{{ b.customerId | lookup: 'parties' }}</span>
+                <span class="row-sub">{{ b.billNo }} · {{ b.date | day }} · {{ b.place }} · {{ b.depthFt }} ft</span>
+              </span>
+              <span class="row-end money">{{ b.total | inr }}</span>
+            </a>
+            } @empty {
+            <p class="muted small pad">No bills in this period.</p>
+            }
+          </div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="panel" aria-labelledby="exp-title">
+          <div class="panel-head">
+            <h2 id="exp-title">Costs by category</h2>
+          </div>
+          <dl class="kv">
+            <dt>Diesel (company)</dt>
+            <dd>{{ s.companyDiesel | inr }}</dd>
+            @for (e of s.expensesByCategory; track e.category) {
+            <dt>{{ e.category }}</dt>
+            <dd>{{ e.amount | inr }}</dd>
+            }
+            <dt class="total">Total costs</dt>
+            <dd class="total">{{ s.companyDiesel + s.expenses | inr }}</dd>
+          </dl>
+        </section>
+
+        <section class="panel flush" aria-labelledby="vf-title">
+          <div class="panel-head">
+            <h2 id="vf-title">Diesel log</h2>
+          </div>
+          <div class="row-list">
+            @for (f of fuel(); track f.id) {
+            <div class="row static">
+              <span class="avatar" [class.accent]="f.source === 'agent'" aria-hidden="true"
+                ><ion-icon name="water-outline"
+              /></span>
+              <span class="row-main">
+                <span class="row-title">{{ f.litres | num }} L</span>
+                <span class="row-sub">
+                  {{ f.date | day }} · {{ f.source === 'agent' ? 'Agent · ' + (f.agentId | lookup: 'parties') :
+                  (f.vendorId | lookup: 'parties': 'Company') }} {{ f.meter ? ' · meter ' + f.meter : '' }}
+                </span>
+              </span>
+              <span class="row-end money">{{ f.amount | inr }}</span>
+            </div>
+            } @empty {
+            <p class="muted small pad">No diesel entries in this period.</p>
+            }
+          </div>
+        </section>
+
+        <section class="panel flush" aria-labelledby="crew-title">
+          <div class="panel-head">
+            <h2 id="crew-title">Crew</h2>
+          </div>
+          <div class="row-list">
+            @for (e of crew(); track e.id) {
+            <div class="row static">
+              <span class="avatar neutral" aria-hidden="true">{{ e.name.charAt(0) }}</span>
+              <span class="row-main">
+                <span class="row-title">{{ e.name }}</span>
+                <span class="row-sub">{{ roleLabel[e.role] }}{{ e.phone ? ' · ' + e.phone : '' }}</span>
+              </span>
+              <span class="row-end small muted">{{ e.rate | inr }}/{{ e.payType === 'daily' ? 'day' : 'month' }}</span>
+            </div>
+            } @empty {
+            <p class="muted small pad">No crew assigned. Set a vehicle on staff in Payroll.</p>
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+    } @if (v.notes) {
+    <section class="panel section">
+      <h2 class="notes-title">Notes</h2>
+      <p class="notes">{{ v.notes }}</p>
+    </section>
+    }
+  </div>
+  } @else {
+  <app-empty-state icon="bus-outline" title="Vehicle not found" message="It may have been deleted.">
+    <ion-button routerLink="/vehicles">Back to vehicles</ion-button>
+  </app-empty-state>
+  }
+</ion-content>

@@ -1,0 +1,103 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Orders</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        routerLink="/orders/new"
+        [queryParams]="{ kind: kind() }"
+        fill="solid"
+        color="secondary"
+        aria-label="New order"
+      >
+        <ion-icon slot="start" name="add" />
+        <span class="desktop-only">{{ kind() === 'purchase' ? 'New purchase order' : 'New sales order' }}</span>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <ion-segment class="tabs" [value]="kind()" (ionChange)="setKind($event.detail.value)">
+      <ion-segment-button value="purchase">Purchase</ion-segment-button>
+      <ion-segment-button value="sales">Sales</ion-segment-button>
+    </ion-segment>
+
+    <div class="kpi-grid section">
+      <app-stat-card label="Open orders" [value]="kpi().openCount + ''" icon="time-outline" tone="primary" />
+      <app-stat-card label="Open value" [value]="(kpi().openValue | inr)" icon="document-text-outline" tone="accent" />
+      <app-stat-card
+        [label]="kind() === 'purchase' ? 'Received' : 'Delivered'"
+        [value]="kpi().doneCount + ''"
+        icon="checkmark-circle-outline"
+        tone="success"
+      />
+      <app-stat-card
+        [label]="kind() === 'purchase' ? 'Purchased value' : 'Sold value'"
+        [value]="(kpi().doneValue | inr)"
+        icon="cart-outline"
+        tone="neutral"
+      />
+    </div>
+
+    <div class="toolbar-row section">
+      <ion-searchbar
+        placeholder="Search order no., party or note"
+        [debounce]="150"
+        (ionInput)="query.set($any($event).detail.value ?? '')"
+      />
+    </div>
+    <div class="chip-row" role="group" aria-label="Status">
+      @for (c of statusChips; track c.key) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="status() === c.key"
+        [attr.aria-pressed]="status() === c.key"
+        (click)="status.set(c.key)"
+      >
+        {{ c.label }}
+      </button>
+      }
+    </div>
+
+    <section class="panel flush section" aria-label="Orders">
+      @if (filtered().length) {
+      <div class="row-list">
+        @for (o of filtered(); track o.id) {
+        <a class="row" [routerLink]="['/orders', o.id]">
+          <span class="avatar" [class.accent]="o.kind === 'sales'" aria-hidden="true"
+            >{{ o.kind === 'purchase' ? 'PO' : 'SO' }}</span
+          >
+          <span class="row-main">
+            <span class="row-title">{{ o.partyId | lookup: 'parties' }}</span>
+            <span class="row-sub">
+              {{ o.orderNo }} · {{ o.date | day }} · {{ o.lines.length }} {{ o.lines.length === 1 ? 'item' : 'items' }}
+              · {{ o.warehouseId | lookup: 'warehouses' }}
+            </span>
+          </span>
+          <span class="row-end">
+            <span class="money">{{ o.total | inr }}</span>
+            <span class="row-sub"><span [class]="'tag tag--' + statusTone[o.status]">{{ statusText(o) }}</span></span>
+          </span>
+        </a>
+        }
+      </div>
+      } @else {
+      <app-empty-state
+        icon="cart-outline"
+        [title]="kind() === 'purchase' ? 'No purchase orders' : 'No sales orders'"
+        [message]="kind() === 'purchase' ? 'Order bits, hammers and casing pipes from vendors; stock comes in when you mark them received.' : 'Sell pipes or spares to customers; stock goes out when you mark them delivered.'"
+      >
+        <ion-button routerLink="/orders/new" [queryParams]="{ kind: kind() }" color="secondary">
+          <ion-icon slot="start" name="add" />
+          New order
+        </ion-button>
+      </app-empty-state>
+      }
+    </section>
+  </div>
+</ion-content>

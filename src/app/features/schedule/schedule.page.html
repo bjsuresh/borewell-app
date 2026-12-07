@@ -1,0 +1,201 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Schedule</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/jobs/new" fill="solid" color="secondary" class="desktop-only">
+        <ion-icon slot="start" name="add" />
+        New job
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <div class="month-nav">
+      <h2 aria-live="polite">{{ monthTitle() }}</h2>
+      <ion-button fill="outline" size="small" (click)="shiftMonth(-1)" aria-label="Previous month">
+        <ion-icon slot="icon-only" name="chevron-back" />
+      </ion-button>
+      <ion-button fill="outline" size="small" (click)="goToday()">Today</ion-button>
+      <ion-button fill="outline" size="small" (click)="shiftMonth(1)" aria-label="Next month">
+        <ion-icon slot="icon-only" name="chevron-forward" />
+      </ion-button>
+    </div>
+
+    <div class="chip-row" role="group" aria-label="Technician">
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="tech() === 'all'"
+        [attr.aria-pressed]="tech() === 'all'"
+        (click)="tech.set('all')"
+      >
+        Everyone
+      </button>
+      @for (t of techChips(); track t.id) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="tech() === t.id"
+        [attr.aria-pressed]="tech() === t.id"
+        (click)="tech.set(t.id)"
+      >
+        {{ t.name }}
+      </button>
+      }
+      <button
+        type="button"
+        class="chip"
+        [class.chip--on]="tech() === 'none'"
+        [attr.aria-pressed]="tech() === 'none'"
+        (click)="tech.set('none')"
+      >
+        Unassigned
+      </button>
+    </div>
+
+    <div class="grid-2 section">
+      <!-- Calendar -->
+      <section class="panel" aria-label="Calendar">
+        <div class="cal-head" aria-hidden="true">
+          @for (d of weekdays; track d) {
+          <span>{{ d }}</span>
+          }
+        </div>
+        <div class="cal-grid">
+          @for (c of cells(); track c.key) { @if (c.blank) {
+          <span class="cal-cell blank" aria-hidden="true"></span>
+          } @else {
+          <button
+            type="button"
+            class="cal-cell"
+            [class.today]="c.date === todayIso"
+            [class.sel]="c.date === selected()"
+            [attr.aria-pressed]="c.date === selected()"
+            [attr.aria-label]="c.label"
+            (click)="select(c.date)"
+          >
+            <span class="cal-day">{{ c.day }}</span>
+            @if (c.count) {
+            <span class="cal-count">
+              @for (color of c.dots; track color) {
+              <span class="dot" [style.--dot]="color"></span>
+              } {{ c.count }} {{ c.count === 1 ? 'job' : 'jobs' }}
+            </span>
+            }
+          </button>
+          } }
+        </div>
+        <div class="legend section" aria-label="Stage colours">
+          @for (l of legend; track l.stage) {
+          <span><span class="dot" [style.--dot]="l.color"></span>{{ l.label }}</span>
+          }
+        </div>
+      </section>
+
+      <div class="stack">
+        <!-- Selected day -->
+        <section class="panel flush" aria-labelledby="day-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="day-title">{{ selectedTitle() }}</h2>
+              <p>
+                {{ dayJobs().length ? dayJobs().length + (dayJobs().length === 1 ? ' job' : ' jobs') : 'Nothing on this
+                day' }}
+              </p>
+            </div>
+            <ion-button fill="clear" size="small" routerLink="/jobs/new">
+              <ion-icon slot="start" name="add" />
+              New job
+            </ion-button>
+          </div>
+
+          @if (crewLoad().length) {
+          <div class="crew" aria-label="Crew load">
+            @for (c of crewLoad(); track c.id) {
+            <span class="tag" [class.tag--warning]="c.count > 2" [class.tag--danger]="!c.id"
+              >{{ c.name }} · {{ c.count }}</span
+            >
+            }
+          </div>
+          } @for (j of dayJobs(); track j.id) {
+          <div class="day-job">
+            <div class="day-job-top">
+              <a [routerLink]="['/jobs', j.id]">{{ j.jobNo }}</a>
+              <span [class]="'tag tag--' + stageTone[j.stage]">{{ stageLabel[j.stage] }}</span>
+              @if (j.priority !== 'normal') {
+              <span [class]="'tag tag--' + priorityTone[j.priority]">{{ priorityLabel[j.priority] }}</span>
+              }
+            </div>
+            <span class="day-job-sub">
+              {{ j.customerId | lookup: 'parties' }}{{ j.place ? ' · ' + j.place : '' }} · {{ serviceType[j.serviceType]
+              }}
+            </span>
+            <div class="day-job-controls form-grid">
+              <ion-select
+                label="Technician"
+                labelPlacement="stacked"
+                fill="outline"
+                interface="popover"
+                [value]="j.technicianId ?? ''"
+                (ionChange)="assign(j, $event.detail.value)"
+              >
+                <ion-select-option value="">Unassigned</ion-select-option>
+                @for (t of svc.technicians(); track t.id) {
+                <ion-select-option [value]="t.id">{{ t.name }}{{ t.skills ? ' · ' + t.skills : '' }}</ion-select-option>
+                }
+              </ion-select>
+              <ion-input
+                type="date"
+                label="Move to"
+                labelPlacement="stacked"
+                fill="outline"
+                [value]="j.scheduledDate"
+                (ionChange)="move(j, $any($event).detail.value)"
+              />
+            </div>
+          </div>
+          } @empty {
+          <p class="muted small pad">No jobs scheduled. Pick a waiting job below or create a new one.</p>
+          }
+        </section>
+
+        <!-- Waiting -->
+        <section class="panel flush" aria-labelledby="wait-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="wait-title">Waiting to be scheduled</h2>
+              <p>Inquiries, quotations and approved jobs without a date</p>
+            </div>
+          </div>
+          @for (j of waiting(); track j.id) {
+          <div class="wait-row">
+            <span class="row-main">
+              <a [routerLink]="['/jobs', j.id]">{{ j.customerId | lookup: 'parties' }}</a>
+              <span class="row-sub"
+                >{{ j.jobNo }} · {{ serviceType[j.serviceType] }}{{ j.place ? ' · ' + j.place : '' }}</span
+              >
+            </span>
+            <span [class]="'tag tag--' + stageTone[j.stage]">{{ stageLabel[j.stage] }}</span>
+            <ion-button
+              size="small"
+              fill="outline"
+              (click)="scheduleOnSelected(j)"
+              [attr.aria-label]="'Schedule ' + j.jobNo + ' for ' + (selected() | day)"
+            >
+              <ion-icon slot="start" name="calendar-outline" />
+              {{ selected() | day }}
+            </ion-button>
+          </div>
+          } @empty {
+          <app-empty-state icon="time-outline" title="All caught up" message="Every open job has a date." />
+          }
+        </section>
+      </div>
+    </div>
+  </div>
+</ion-content>

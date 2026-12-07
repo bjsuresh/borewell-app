@@ -1,0 +1,103 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Vehicles</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/vehicles/new" fill="solid" color="secondary" aria-label="Add vehicle">
+        <ion-icon slot="start" name="add" />
+        <span class="desktop-only">Add vehicle</span>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <div class="kpi-grid">
+      <app-stat-card label="Vehicles" [value]="counts().total + ''" icon="bus-outline" tone="primary" />
+      <app-stat-card label="Drilling rigs" [value]="counts().rigs + ''" icon="construct-outline" tone="accent" />
+      <app-stat-card label="Working" [value]="counts().working + ''" icon="speedometer-outline" tone="success" />
+      <app-stat-card label="In repair" [value]="counts().repair + ''" icon="build-outline" tone="danger" />
+    </div>
+
+    <p class="section-label">{{ monthName }} so far</p>
+
+    @if (cards().length) {
+    <div class="vehicle-grid">
+      @for (c of cards(); track c.vehicle.id) {
+      <a class="vehicle-card" [routerLink]="['/vehicles', c.vehicle.id]">
+        <div class="vc-top">
+          <span
+            class="avatar"
+            [class.accent]="c.vehicle.kind === 'rig'"
+            [class.neutral]="c.vehicle.kind === 'support'"
+            aria-hidden="true"
+          >
+            <ion-icon [name]="kindIcon[c.vehicle.kind]" />
+          </span>
+          <span class="vc-title">
+            <strong>{{ c.vehicle.name }}</strong>
+            <span>{{ c.vehicle.regNo }}</span>
+          </span>
+          <span
+            class="tag"
+            [class.tag--success]="c.vehicle.status === 'active'"
+            [class.tag--danger]="c.vehicle.status === 'repair'"
+          >
+            {{ statusLabel[c.vehicle.status] }}
+          </span>
+        </div>
+        <p class="vc-meta">{{ kindLabel[c.vehicle.kind] }}{{ c.vehicle.make ? ' · ' + c.vehicle.make : '' }}</p>
+
+        @if (c.vehicle.kind === 'rig') {
+        <dl class="vc-stats">
+          <div>
+            <dt>Points</dt>
+            <dd>{{ c.points }}</dd>
+          </div>
+          <div>
+            <dt>Feet</dt>
+            <dd>{{ c.feet | num }}</dd>
+          </div>
+          <div>
+            <dt>Billed</dt>
+            <dd>{{ c.billed | inr: 'compact' }}</dd>
+          </div>
+          <div>
+            <dt>Profit</dt>
+            <dd [class.pos]="c.profit > 0" [class.neg]="c.profit < 0">{{ c.profit | inr: 'compact' }}</dd>
+          </div>
+        </dl>
+        } @else {
+        <dl class="vc-stats">
+          <div>
+            <dt>Diesel</dt>
+            <dd>{{ c.companyLitres + c.agentLitres | num }} L</dd>
+          </div>
+          <div>
+            <dt>Expenses</dt>
+            <dd>{{ c.expenses + c.companyDiesel | inr: 'compact' }}</dd>
+          </div>
+        </dl>
+        }
+      </a>
+      }
+    </div>
+    } @else {
+    <div class="panel">
+      <app-empty-state
+        icon="bus-outline"
+        title="No vehicles yet"
+        message="Add your rigs, compressors and support vehicles to track their work, diesel and costs."
+      >
+        <ion-button routerLink="/vehicles/new" color="secondary">
+          <ion-icon slot="start" name="add" />
+          Add vehicle
+        </ion-button>
+      </app-empty-state>
+    </div>
+    }
+  </div>
+</ion-content>

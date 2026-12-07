@@ -1,0 +1,66 @@
+<ion-content>
+  <main class="login">
+    <section class="intro" aria-hidden="true">
+      <div class="strata">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <div class="intro-copy">
+        <h2>Every point, every foot, every litre.</h2>
+        <p>
+          Bills with step rates, agent and company diesel, cash book, stock and crew wages: one place for the whole rig
+          business.
+        </p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="brand">
+        <app-brand-mark [size]="48" />
+        <div>
+          <h1>{{ appName }}</h1>
+          <p>{{ tagline }}</p>
+        </div>
+      </div>
+
+      <form class="form-grid" (ngSubmit)="submit()" aria-labelledby="signin-title">
+        <h2 id="signin-title" class="title">Sign in to {{ company.name }}</h2>
+
+        <ion-input
+          name="phone"
+          label="Mobile number"
+          labelPlacement="stacked"
+          fill="outline"
+          type="tel"
+          inputmode="tel"
+          autocomplete="username"
+          [(ngModel)]="phone"
+          required
+        />
+        <ion-input
+          name="pin"
+          label="4-digit PIN"
+          labelPlacement="stacked"
+          fill="outline"
+          type="password"
+          inputmode="numeric"
+          autocomplete="current-password"
+          maxlength="4"
+          [(ngModel)]="pin"
+          [attr.aria-invalid]="error() ? 'true' : null"
+          aria-describedby="pin-help"
+          required
+        />
+        @if (error()) {
+        <ion-note color="danger" role="alert">{{ error() }}</ion-note>
+        }
+        <ion-button type="submit" expand="block" size="large">Sign in</ion-button>
+        <p id="pin-help" class="hint">
+          Demo PIN is <strong>{{ demoPin }}</strong>. Change it in Settings after signing in.
+        </p>
+      </form>
+    </section>
+  </main>
+</ion-content>

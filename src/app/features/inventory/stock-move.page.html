@@ -1,0 +1,148 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="m.itemId ? '/inventory/items/' + m.itemId : '/inventory'" text="" />
+    </ion-buttons>
+    <ion-title>{{ title }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <form id="move-form" class="page-wrap narrow" (ngSubmit)="save()" aria-label="Stock movement">
+    <fieldset class="panel">
+      <legend class="panel-legend">Movement</legend>
+
+      <ion-segment
+        class="kind-segment"
+        name="kind"
+        [ngModel]="m.kind"
+        (ngModelChange)="onKind($event)"
+        aria-label="Movement type"
+      >
+        @for (k of kinds; track k) {
+        <ion-segment-button [value]="k">{{ kindLabel[k] }}</ion-segment-button>
+        }
+      </ion-segment>
+
+      <div class="form-grid two">
+        <ion-select
+          class="span-all"
+          name="item"
+          label="Item"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          placeholder="Choose item"
+          [ngModel]="m.itemId"
+          (ngModelChange)="onItem($event)"
+          required
+        >
+          @for (i of items(); track i.id) {
+          <ion-select-option [value]="i.id">{{ i.name }} ({{ i.unit }})</ion-select-option>
+          }
+        </ion-select>
+
+        <ion-select
+          name="store"
+          [label]="m.kind === 'transfer' ? 'From store' : 'Store'"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [(ngModel)]="m.warehouseId"
+          required
+        >
+          @for (s of stores(); track s.id) {
+          <ion-select-option [value]="s.id">{{ s.name }}</ion-select-option>
+          }
+        </ion-select>
+
+        @if (m.kind === 'transfer') {
+        <ion-select
+          name="toStore"
+          label="To store"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [(ngModel)]="m.toWarehouseId"
+          required
+        >
+          @for (s of stores(); track s.id) {
+          <ion-select-option [value]="s.id" [disabled]="s.id === m.warehouseId">{{ s.name }}</ion-select-option>
+          }
+        </ion-select>
+        } @else {
+        <ion-input
+          name="date"
+          type="date"
+          label="Date"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="m.date"
+          required
+        />
+        }
+
+        <ion-input
+          name="qty"
+          type="number"
+          inputmode="decimal"
+          [label]="'Quantity' + (item ? ' (' + item.unit + ')' : '')"
+          labelPlacement="stacked"
+          fill="outline"
+          [helperText]="m.kind === 'adjust' ? 'Use a minus sign to reduce, e.g. −2 after a stock count' : ''"
+          [(ngModel)]="m.qty"
+          required
+        />
+
+        @if (m.kind === 'in') {
+        <ion-input
+          name="rate"
+          type="number"
+          inputmode="decimal"
+          [label]="'Rate ₹' + (item ? ' / ' + item.unit : '')"
+          labelPlacement="stacked"
+          fill="outline"
+          helperText="Becomes the item’s cost"
+          [(ngModel)]="m.rate"
+        />
+        } @if (m.kind === 'transfer') {
+        <ion-input
+          name="date"
+          type="date"
+          label="Date"
+          labelPlacement="stacked"
+          fill="outline"
+          [(ngModel)]="m.date"
+          required
+        />
+        }
+
+        <ion-input
+          class="span-all"
+          name="note"
+          label="Note (optional)"
+          labelPlacement="stacked"
+          fill="outline"
+          placeholder="e.g. Bill no. from supplier, reason for adjustment"
+          [(ngModel)]="m.note"
+        />
+      </div>
+
+      @if (item) {
+      <p class="qty-note" role="status">
+        <span>In this store now: <strong>{{ current | num }} {{ item.unit }}</strong></span>
+        <span>After saving: <strong [class.neg]="after < 0">{{ after | num }} {{ item.unit }}</strong></span>
+      </p>
+      }
+    </fieldset>
+  </form>
+</ion-content>
+
+<ion-footer class="bt-footer">
+  <div class="form-footer">
+    <span></span>
+    <ion-button type="submit" form="move-form" color="secondary" size="large"
+      >Save {{ kindLabel[m.kind].toLowerCase() }}</ion-button
+    >
+  </div>
+</ion-footer>

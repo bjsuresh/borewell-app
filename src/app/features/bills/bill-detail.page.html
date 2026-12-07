@@ -1,0 +1,247 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/bills" text="" />
+    </ion-buttons>
+    <ion-title>{{ bill()?.billNo ?? 'Bill' }}</ion-title>
+    @if (bill(); as b) {
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="['/bills', b.id, 'edit']" aria-label="Edit bill">
+        <ion-icon slot="icon-only" name="create-outline" />
+      </ion-button>
+      <ion-button (click)="remove()" color="danger" aria-label="Delete bill">
+        <ion-icon slot="icon-only" name="trash-outline" />
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (bill(); as b) {
+  <div class="page-wrap">
+    <div class="detail-layout">
+      <!-- Point slip -->
+      <article class="panel slip print-area" aria-label="Point slip">
+        <header class="slip-head">
+          <div>
+            <h1>{{ company().name }}</h1>
+            <p>{{ company().address }}</p>
+            <p>{{ company().phone }}@if (company().gstin) { · GSTIN {{ company().gstin }}}</p>
+          </div>
+          <div class="slip-no">
+            <span>Point slip</span>
+            <strong>{{ b.billNo }}</strong>
+            <span>{{ b.date | day }}</span>
+          </div>
+        </header>
+
+        <div class="slip-parties">
+          <div>
+            <span class="cap">Customer</span>
+            <strong>{{ customer()?.name }}</strong>
+            <span>{{ b.place }}@if (customer()?.phone) { · {{ customer()?.phone }}}</span>
+          </div>
+          <div>
+            <span class="cap">Rig</span>
+            <strong>{{ vehicle()?.name }}</strong>
+            <span>{{ vehicle()?.regNo }}</span>
+          </div>
+          @if (b.agentId) {
+          <div>
+            <span class="cap">Agent</span>
+            <strong>{{ b.agentId | lookup: 'parties' }}</strong>
+            <span>{{ b.billTo === 'agent' ? 'Bill to agent' : 'Bill to customer' }}</span>
+          </div>
+          }
+        </div>
+
+        <div class="slip-work">
+          <div><span class="cap">Work</span><strong>{{ boreType[b.boreType] }}</strong></div>
+          <div><span class="cap">Diameter</span><strong>{{ b.diameter }}"</strong></div>
+          <div><span class="cap">Depth</span><strong>{{ b.depthFt | num }} ft</strong></div>
+          <div><span class="cap">Water</span><strong>{{ b.waterYield || '—' }}</strong></div>
+        </div>
+
+        <table class="slip-table">
+          <thead>
+            <tr>
+              <th scope="col">Description</th>
+              <th scope="col">Qty</th>
+              <th scope="col">Rate</th>
+              <th scope="col">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of breakdown().rows; track r.from) {
+            <tr>
+              <td>Drilling {{ r.from }}–{{ r.to }} ft</td>
+              <td>{{ r.feet }} ft</td>
+              <td>{{ r.rate | inr }}</td>
+              <td>{{ r.amount | inr }}</td>
+            </tr>
+            } @for (l of b.casing; track $index) {
+            <tr>
+              <td>{{ l.label }}</td>
+              <td>{{ l.qty | num }} ft</td>
+              <td>{{ l.rate | inr }}</td>
+              <td>{{ lineAmount(l) | inr }}</td>
+            </tr>
+            } @for (l of b.extras; track $index) {
+            <tr>
+              <td>{{ l.label }}</td>
+              <td>{{ l.qty | num }}</td>
+              <td>{{ l.rate | inr }}</td>
+              <td>{{ lineAmount(l) | inr }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+
+        <dl class="kv slip-totals">
+          <dt>Gross</dt>
+          <dd>{{ amounts()!.gross | inr }}</dd>
+          @if (amounts()!.agentFuelAmount) {
+          <dt>Less agent diesel ({{ b.agentFuelLitres }} L × {{ b.agentFuelRate | inr }})</dt>
+          <dd class="neg">− {{ amounts()!.agentFuelAmount | inr }}</dd>
+          } @if (b.discount) {
+          <dt>Less discount</dt>
+          <dd class="neg">− {{ b.discount | inr }}</dd>
+          }
+          <dt class="total">Bill total</dt>
+          <dd class="total">{{ b.total | inr }}</dd>
+          <dt>Received</dt>
+          <dd class="pos">{{ svc.received(b) | inr }}</dd>
+          <dt><strong>Balance</strong></dt>
+          <dd>
+            <strong>{{ svc.balance(b) | inr }}</strong>
+          </dd>
+        </dl>
+
+        @if (b.notes) {
+        <p class="slip-notes"><span class="cap">Notes</span>{{ b.notes }}</p>
+        }
+        <p class="slip-foot">Thank you. Wishing you plenty of water.</p>
+      </article>
+
+      <!-- Side: status, payments, actions -->
+      <aside class="side no-print">
+        <section class="panel status-card">
+          <span [class]="'tag tag--' + statusTone[svc.status(b)]">{{ statusLabel[svc.status(b)] }}</span>
+          <div class="due">
+            <span>Balance due</span>
+            <strong>{{ svc.balance(b) | inr }}</strong>
+          </div>
+          @if (svc.balance(b) > 0 && !showPay()) {
+          <ion-button expand="block" color="secondary" (click)="openPay()">
+            <ion-icon slot="start" name="wallet-outline" />
+            Receive payment
+          </ion-button>
+          } @if (showPay()) {
+          <form class="form-grid pay-form" (ngSubmit)="receive()" aria-label="Receive payment">
+            <ion-input
+              name="amount"
+              type="number"
+              inputmode="decimal"
+              label="Amount ₹"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="pay.amount"
+              required
+            />
+            <ion-select
+              name="acc"
+              label="Received into"
+              labelPlacement="stacked"
+              fill="outline"
+              interface="popover"
+              [(ngModel)]="pay.accountId"
+            >
+              @for (a of accounts(); track a.id) {
+              <ion-select-option [value]="a.id">{{ a.name }}</ion-select-option>
+              }
+            </ion-select>
+            <ion-input
+              name="date"
+              type="date"
+              label="Date"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="pay.date"
+            />
+            <ion-input
+              name="note"
+              label="Note (optional)"
+              labelPlacement="stacked"
+              fill="outline"
+              [(ngModel)]="pay.note"
+            />
+            <div class="pay-actions">
+              <ion-button fill="clear" color="medium" (click)="showPay.set(false)">Cancel</ion-button>
+              <ion-button type="submit">Save payment</ion-button>
+            </div>
+          </form>
+          }
+
+          <div class="share-row">
+            <ion-button fill="outline" (click)="whatsapp()">
+              <ion-icon slot="start" name="logo-whatsapp" />
+              WhatsApp
+            </ion-button>
+            <ion-button fill="outline" (click)="share()">
+              <ion-icon slot="start" name="share-social-outline" />
+              Share
+            </ion-button>
+            <ion-button fill="outline" (click)="print()">
+              <ion-icon slot="start" name="print-outline" />
+              Print
+            </ion-button>
+          </div>
+        </section>
+
+        <section class="panel flush" aria-labelledby="pay-title">
+          <div class="panel-head">
+            <h2 id="pay-title">Payments</h2>
+          </div>
+          <div class="row-list">
+            @for (p of payments(); track p.id) {
+            <div class="row">
+              <span class="avatar success" aria-hidden="true"><ion-icon name="wallet-outline" /></span>
+              <span class="row-main">
+                <span class="row-title money">{{ p.amount | inr }}</span>
+                <span class="row-sub"
+                  >{{ p.date | day }} · {{ p.accountId | lookup: 'accounts' }}{{ p.note ? ' · ' + p.note : '' }}</span
+                >
+              </span>
+              <ion-button
+                fill="clear"
+                color="medium"
+                size="small"
+                (click)="deletePayment(p.id)"
+                aria-label="Delete payment"
+              >
+                <ion-icon slot="icon-only" name="trash-outline" />
+              </ion-button>
+            </div>
+            } @empty { @if (!svc.appliedFromLumpSum(b)) {
+            <p class="muted small pad">No payments yet.</p>
+            } } @if (svc.appliedFromLumpSum(b) > 0) {
+            <a class="row" [routerLink]="['/people', svc.payerId(b)]">
+              <span class="avatar neutral" aria-hidden="true"><ion-icon name="wallet-outline" /></span>
+              <span class="row-main">
+                <span class="row-title money">{{ svc.appliedFromLumpSum(b) | inr }}</span>
+                <span class="row-sub">From {{ svc.payerId(b) | lookup: 'parties' }}'s lump-sum payments</span>
+              </span>
+            </a>
+            }
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+  } @else {
+  <app-empty-state icon="receipt-outline" title="Bill not found" message="It may have been deleted.">
+    <ion-button routerLink="/bills">Back to bills</ion-button>
+  </app-empty-state>
+  }
+</ion-content>

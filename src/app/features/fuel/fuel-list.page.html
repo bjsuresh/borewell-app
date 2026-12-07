@@ -1,0 +1,123 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Fuel</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/fuel/new" fill="solid" color="secondary" class="desktop-only">
+        <ion-icon slot="start" name="add" />
+        Add diesel
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap">
+    <app-period-filter [(range)]="range" />
+
+    <div class="kpi-grid section">
+      <app-stat-card
+        label="Company diesel"
+        [value]="(kpi().companyAmount | inr)"
+        [hint]="(kpi().companyLitres | num) + ' L'"
+        icon="business-outline"
+        tone="primary"
+      />
+      <app-stat-card
+        label="Agent diesel"
+        [value]="(kpi().agentAmount | inr)"
+        [hint]="(kpi().agentLitres | num) + ' L'"
+        icon="person-outline"
+        tone="accent"
+      />
+      <app-stat-card
+        label="Total litres"
+        [value]="(kpi().companyLitres + kpi().agentLitres | num) + ' L'"
+        icon="water-outline"
+        tone="success"
+      />
+      <app-stat-card
+        label="Average rate"
+        [value]="(kpi().avgRate | inr) + ' / L'"
+        icon="speedometer-outline"
+        tone="neutral"
+      />
+    </div>
+
+    <div class="toolbar-row section">
+      <div class="chip-row" role="group" aria-label="Diesel source">
+        @for (c of sourceChips; track c.key) {
+        <button
+          type="button"
+          class="chip"
+          [class.chip--on]="source() === c.key"
+          [attr.aria-pressed]="source() === c.key"
+          (click)="source.set(c.key)"
+        >
+          {{ c.label }}
+        </button>
+        }
+      </div>
+      <ion-select
+        aria-label="Vehicle"
+        interface="popover"
+        fill="outline"
+        [value]="vehicleId()"
+        (ionChange)="vehicleId.set($event.detail.value)"
+      >
+        <ion-select-option value="all">All vehicles</ion-select-option>
+        @for (v of vehicles(); track v.id) {
+        <ion-select-option [value]="v.id">{{ v.name }}</ion-select-option>
+        }
+      </ion-select>
+    </div>
+
+    <section class="panel flush" aria-label="Diesel entries">
+      @if (filtered().length) {
+      <div class="row-list">
+        @for (f of filtered(); track f.id) {
+        <a class="row" [routerLink]="link(f)">
+          <span class="avatar" [class.accent]="f.source === 'agent'" aria-hidden="true">
+            <ion-icon [name]="f.source === 'agent' ? 'person-outline' : 'water-outline'" />
+          </span>
+          <span class="row-main">
+            <span class="row-title">{{ f.vehicleId | lookup: 'vehicles' }} · {{ f.litres | num }} L</span>
+            <span class="row-sub">
+              {{ f.date | day }} · {{ f.litres | num }} L × {{ f.rate | inr }} @if (f.source === 'company') { · {{
+              f.vendorId | lookup: 'parties' : 'No bunk' }} } @else { · {{ f.agentId | lookup: 'parties' }} }
+            </span>
+          </span>
+          <span class="row-end">
+            <span class="money">{{ f.amount | inr }}</span>
+            <span class="row-sub">
+              @if (f.billId) {
+              <span class="tag tag--accent">With bill {{ billNo(f) }}</span>
+              } @else if (f.source === 'agent') {
+              <span class="tag tag--accent">Agent</span>
+              } @else if (f.paidFromAccountId) {
+              <span class="tag tag--success">Paid from {{ f.paidFromAccountId | lookup: 'accounts' }}</span>
+              } @else {
+              <span class="tag tag--warning">On credit</span>
+              }
+            </span>
+          </span>
+        </a>
+        }
+      </div>
+      } @else {
+      <app-empty-state
+        icon="water-outline"
+        title="No diesel entries"
+        message="Nothing for this period and filter. Log diesel as it goes into the rig."
+      >
+        <ion-button routerLink="/fuel/new" color="secondary">
+          <ion-icon slot="start" name="add" />
+          Add diesel
+        </ion-button>
+      </app-empty-state>
+      }
+    </section>
+  </div>
+</ion-content>
