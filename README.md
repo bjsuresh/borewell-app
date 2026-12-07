@@ -9,6 +9,9 @@ agent diesel, cash book, customers/agents/vendors, rigs, stock, orders, crew att
 It runs in the browser, installs on Android (Capacitor), and works offline: data is kept on the device
 behind a storage adapter, so a server can be added later without touching feature code.
 
+**Live demo: <https://bjsuresh.github.io/borewell-app/>** — sign in with PIN `1234`. It opens with sample
+data, kept only in your own browser; on a phone, use "Add to Home screen" to install it like an app.
+
 > Feature scope follows the workflow shown in the *RigApp – Full software demo* video (billing with
 > point slip & step rate, fuel, accounting, orders, inventory, CRM, payroll, reports). The name, look,
 > code and data model here are original.
