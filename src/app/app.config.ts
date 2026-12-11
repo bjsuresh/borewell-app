@@ -7,6 +7,7 @@ import {
   withPreloading,
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
+import { Capacitor } from '@capacitor/core';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 
 import { routes } from './app.routes';
@@ -20,9 +21,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
     // Each workspace (this device, the demo, each signed-in person) has its own storage.
     { provide: STORAGE_ADAPTER, useFactory: () => new LocalStorageAdapter(inject(WORKSPACE).prefix) },
-    // Offline + installable (PWA) in production builds.
+    // Offline + installable (PWA) in production builds. The Android app carries its files in the APK.
     provideServiceWorker('ngsw-worker.js', {
-      enabled: !isDevMode(),
+      enabled: !isDevMode() && !Capacitor.isNativePlatform(),
       registrationStrategy: 'registerWhenStable:30000',
     }),
   ],
