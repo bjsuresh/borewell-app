@@ -5,10 +5,12 @@
     </ion-buttons>
     <ion-title>Schedule</ion-title>
     <ion-buttons slot="end">
+      @if (office()) {
       <ion-button routerLink="/jobs/new" fill="solid" color="secondary" class="desktop-only">
         <ion-icon slot="start" name="add" />
         New job
       </ion-button>
+      }
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -26,6 +28,7 @@
       </ion-button>
     </div>
 
+    @if (office()) {
     <div class="chip-row" role="group" aria-label="Technician">
       <button
         type="button"
@@ -57,6 +60,7 @@
         Unassigned
       </button>
     </div>
+    }
 
     <div class="grid-2 section">
       <!-- Calendar -->
@@ -108,10 +112,12 @@
                 day' }}
               </p>
             </div>
+            @if (office()) {
             <ion-button fill="clear" size="small" routerLink="/jobs/new">
               <ion-icon slot="start" name="add" />
               New job
             </ion-button>
+            }
           </div>
 
           @if (crewLoad().length) {
@@ -135,6 +141,7 @@
               {{ j.customerId | lookup: 'parties' }}{{ j.place ? ' · ' + j.place : '' }} · {{ serviceType[j.serviceType]
               }}
             </span>
+            @if (office()) {
             <div class="day-job-controls form-grid">
               <ion-select
                 label="Technician"
@@ -158,12 +165,17 @@
                 (ionChange)="move(j, $any($event).detail.value)"
               />
             </div>
+            }
           </div>
           } @empty {
-          <p class="muted small pad">No jobs scheduled. Pick a waiting job below or create a new one.</p>
+          <p class="muted small pad">
+            {{ office() ? 'No jobs scheduled. Pick a waiting job below or create a new one.' : 'No visits for you on
+            this day.' }}
+          </p>
           }
         </section>
 
+        @if (office()) {
         <!-- Waiting -->
         <section class="panel flush" aria-labelledby="wait-title">
           <div class="panel-head">
@@ -195,6 +207,7 @@
           <app-empty-state icon="time-outline" title="All caught up" message="Every open job has a date." />
           }
         </section>
+        }
       </div>
     </div>
   </div>

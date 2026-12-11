@@ -1,4 +1,4 @@
-import { type ApplicationConfig, isDevMode } from '@angular/core';
+import { type ApplicationConfig, inject, isDevMode } from '@angular/core';
 import {
   PreloadAllModules,
   provideRouter,
@@ -10,6 +10,7 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 
 import { routes } from './app.routes';
+import { WORKSPACE } from './core/cloud/workspace';
 import { LocalStorageAdapter, STORAGE_ADAPTER } from './core/data/storage.adapter';
 
 export const appConfig: ApplicationConfig = {
@@ -17,8 +18,8 @@ export const appConfig: ApplicationConfig = {
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular({ mode: 'md' }),
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
-    // Swap this for a server-backed adapter when a backend exists.
-    { provide: STORAGE_ADAPTER, useFactory: () => new LocalStorageAdapter() },
+    // Each workspace (this device, the demo, each signed-in person) has its own storage.
+    { provide: STORAGE_ADAPTER, useFactory: () => new LocalStorageAdapter(inject(WORKSPACE).prefix) },
     // Offline + installable (PWA) in production builds.
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

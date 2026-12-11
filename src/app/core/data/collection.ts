@@ -19,8 +19,20 @@ export class Collection<T extends BaseEntity> {
   constructor(
     readonly key: string,
     private readonly storage: StorageAdapter,
+    /** Told about every local write, so it can be sent to the server. */
+    private readonly changed?: (key: string, before: readonly T[], after: readonly T[]) => void,
   ) {
-    this.state.set(storage.read<T[]>(key) ?? []);
+    this.reload();
+  }
+
+  /** Read the saved records again (another tab of the app wrote them). */
+  reload(): void {
+    this.state.set(this.storage.read<T[]>(this.key) ?? []);
+  }
+
+  /** Take over records from the server: kept newest first, and not reported as a local change. */
+  applyRemote(rows: T[]): void {
+    this.store([...rows].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')));
   }
 
   get(id: ID | null | undefined): T | undefined {
@@ -60,6 +72,12 @@ export class Collection<T extends BaseEntity> {
   }
 
   private commit(rows: T[]): void {
+    const before = this.state();
+    this.store(rows);
+    this.changed?.(this.key, before, rows);
+  }
+
+  private store(rows: T[]): void {
     this.state.set(rows);
     this.storage.write(this.key, rows);
   }

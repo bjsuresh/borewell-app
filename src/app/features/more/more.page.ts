@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronForward } from 'ionicons/icons';
 
-import { NAV_GROUPS } from '../../layout/nav';
+import { AuthService } from '../../core/services/auth.service';
+import { navFor } from '../../layout/nav';
 
 /** Mobile hub listing every module (the sidebar does this job on desktop). */
 @Component({
@@ -19,7 +20,7 @@ import { NAV_GROUPS } from '../../layout/nav';
     </ion-header>
     <ion-content>
       <div class="page-wrap narrow">
-        @for (g of groups; track g.title) {
+        @for (g of groups(); track g.title) {
           <p class="section-label">{{ g.title }}</p>
           <div class="panel flush">
             @for (l of g.links; track l.url) {
@@ -40,7 +41,8 @@ import { NAV_GROUPS } from '../../layout/nav';
   styles: '.row-title, .row-sub { display: block; }',
 })
 export class MorePage {
-  protected readonly groups = NAV_GROUPS;
+  private readonly auth = inject(AuthService);
+  protected readonly groups = computed(() => navFor(this.auth.isOffice()));
 
   constructor() {
     addIcons({ chevronForward });

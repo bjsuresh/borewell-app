@@ -18,6 +18,7 @@ import { add, calendarOutline, chevronBack, chevronForward, timeOutline } from '
 
 import { DbService } from '../../core/data/db.service';
 import { type ID, type ISODate, type Job, JOB_STAGES, type JobPriority } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
 import { JobService, PIPELINE_STAGES, stageIndex } from '../../core/services/job.service';
 import { UiService } from '../../core/services/ui.service';
 import { daysInMonth, monthLabel, parseISODate, toISODate, today } from '../../core/utils';
@@ -143,6 +144,7 @@ const PRIORITY_RANK: Record<JobPriority, number> = { urgent: 0, high: 1, normal:
 export class SchedulePage {
   private readonly db = inject(DbService);
   protected readonly svc = inject(JobService);
+  protected readonly office = inject(AuthService).isOffice;
   private readonly ui = inject(UiService);
 
   protected readonly weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

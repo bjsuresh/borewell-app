@@ -8,5 +8,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["e2e/**/*.ts", "playwright.config.ts"]
+  "include": ["e2e/**/*.ts", "e2e-cloud/**/*.ts", "playwright.config.ts", "playwright.cloud.config.ts"]
 }

@@ -165,6 +165,89 @@ nav[aria-label='Main'] {
   }
 }
 
+/* ---------- Strip above the pages: demo, offline, out of space ---------- */
+
+$strip-h: 38px;
+
+.strip {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: calc(#{$strip-h} + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 14px 0;
+  background: var(--bt-tint-warning);
+  color: var(--bt-text);
+  font-size: 13px;
+  font-weight: 550;
+
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  button {
+    flex: none;
+    min-height: 28px;
+    padding: 0 10px;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+}
+
+.has-strip ion-router-outlet {
+  top: calc(#{$strip-h} + env(safe-area-inset-top));
+}
+
+/* ---------- First load of a company on this device ---------- */
+
+.first-load {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  background: var(--bt-bg);
+  text-align: center;
+
+  h2 {
+    margin: 10px 0 0;
+    font-size: 20px;
+    font-weight: 750;
+  }
+
+  p {
+    margin: 0;
+    max-width: 360px;
+    color: var(--bt-text-2);
+    line-height: 1.5;
+  }
+}
+
+.link-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--ion-color-primary);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
 /* ---------- Mobile bottom bar ---------- */
 
 $nav-h: 64px;
@@ -180,7 +263,9 @@ ion-router-outlet.with-nav {
   bottom: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  /* Five places with the New bill button, four without it. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   align-items: center;
   height: calc(#{$nav-h} + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);

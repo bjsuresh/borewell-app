@@ -4,7 +4,7 @@
       <ion-back-button defaultHref="/jobs" text="" />
     </ion-buttons>
     <ion-title>{{ job()?.jobNo ?? 'Job' }}</ion-title>
-    @if (job(); as j) {
+    @if (office() && job(); as j) {
     <ion-buttons slot="end">
       <ion-button [routerLink]="['/jobs', j.id, 'edit']" aria-label="Edit job">
         <ion-icon slot="icon-only" name="create-outline" />
@@ -68,7 +68,7 @@
           <button
             type="button"
             class="step-btn"
-            [disabled]="i === stageIdx()"
+            [disabled]="i === stageIdx() || !canSet(s)"
             (click)="stepTo(s)"
             [attr.aria-label]="i === stageIdx() ? stageLabel[s] + ' (current stage)' : 'Move to ' + stageLabel[s]"
           >
@@ -142,8 +142,7 @@
           <p class="block-text"><span class="cap">Customer needs</span>{{ j.description }}</p>
           } @if (j.notes) {
           <p class="block-text"><span class="cap">Office notes</span>{{ j.notes }}</p>
-          }
-
+          } @if (office()) {
           <form class="form-grid three sched-form" (ngSubmit)="saveSchedule()" aria-label="Schedule and assign">
             <ion-input
               name="sdate"
@@ -170,6 +169,7 @@
             </ion-select>
             <ion-button type="submit" fill="outline">Schedule &amp; assign</ion-button>
           </form>
+          }
         </section>
 
         <!-- Site & GPS -->
@@ -502,15 +502,19 @@
               (ionChange)="stagePick.set($event.detail.value)"
             >
               @for (s of stages; track s) {
-              <ion-select-option [value]="s">{{ stageLabel[s] }}</ion-select-option>
+              <ion-select-option [value]="s" [disabled]="!canSet(s)">{{ stageLabel[s] }}</ion-select-option>
               }
             </ion-select>
-            <ion-button expand="block" [disabled]="stagePick() === j.stage" (click)="updateStage()"
+            <ion-button
+              expand="block"
+              [disabled]="stagePick() === j.stage || !canSet(stagePick())"
+              (click)="updateStage()"
               >Update stage</ion-button
             >
           </div>
         </section>
 
+        @if (office()) {
         <section class="panel flush" aria-labelledby="fin-title">
           <div class="panel-head">
             <h2 id="fin-title">Financials</h2>
@@ -590,6 +594,7 @@
             }
           </div>
         </section>
+        }
 
         <section class="panel flush" aria-labelledby="tl-title">
           <div class="panel-head">
@@ -610,7 +615,7 @@
             @for (e of timeline(); track $index) {
             <li [style.--dot]="e.kind === 'stage' && e.stage ? stageColor[e.stage] : eventDot[e.kind]">
               {{ e.text }}
-              <small>{{ dateTime(e.at) }} · {{ ago(e.at) }}</small>
+              <small>{{ dateTime(e.at) }} · {{ ago(e.at) }}{{ e.by ? ' · ' + e.by : '' }}</small>
             </li>
             }
           </ul>

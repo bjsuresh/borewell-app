@@ -93,7 +93,10 @@ export interface ChartGroup {
               />
             }
             @for (g of groupBands(); track g.label; let i = $index) {
-              <text class="axis" [attr.x]="g.cx" [attr.y]="H - 4" text-anchor="middle">{{ g.label }}</text>
+              <text class="axis" [attr.x]="g.cx" [attr.y]="H - 4" text-anchor="middle">
+                <title>{{ g.label }}</title>
+                {{ g.short }}
+              </text>
               <rect
                 class="hit"
                 [attr.x]="g.x"
@@ -156,7 +159,13 @@ export class BarChartComponent {
   protected readonly groupBands = computed(() => {
     const n = this.groups().length || 1;
     const w = (this.W() - this.padL) / n;
-    return this.groups().map((g, i) => ({ label: g.label, x: this.padL + i * w, w, cx: this.padL + i * w + w / 2 }));
+    return this.groups().map((g, i) => ({
+      label: g.label,
+      short: fitLabel(g.label, w),
+      x: this.padL + i * w,
+      w,
+      cx: this.padL + i * w + w / 2,
+    }));
   });
 
   protected readonly bars = computed(() => {
@@ -215,4 +224,11 @@ function roundedTop(x: number, top: number, w: number, base: number): string {
   if (h <= 0.5) return '';
   const r = Math.min(4, w / 2, h);
   return `M${x},${base}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${base}Z`;
+}
+
+/** Axis labels are ~11px text, about 6.5px a character; shorten with "…" to fit the column. */
+function fitLabel(label: string, width: number): string {
+  const fits = Math.floor((width - 4) / 6.5);
+  if (label.length <= fits) return label;
+  return fits >= 4 ? label.slice(0, fits - 1).trimEnd() + '…' : '';
 }

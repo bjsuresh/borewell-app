@@ -35,6 +35,7 @@ import {
 
 import { DbService } from '../../core/data/db.service';
 import { type DrillingLayer, JOB_STAGES, type JobEvent, type JobStage, type WaterTest } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
 import { BillingService } from '../../core/services/billing.service';
 import { boreDepth, boreYield, JobService, stageIndex } from '../../core/services/job.service';
 import { UiService } from '../../core/services/ui.service';
@@ -124,10 +125,14 @@ export class JobDetailPage {
   readonly id = input.required<string>();
 
   private readonly db = inject(DbService);
+  private readonly auth = inject(AuthService);
   protected readonly svc = inject(JobService);
   protected readonly billing = inject(BillingService);
   private readonly ui = inject(UiService);
   private readonly router = inject(Router);
+
+  /** Owner and office staff. A technician reports on the work but does not see amounts or reassign jobs. */
+  protected readonly office = this.auth.isOffice;
 
   protected readonly stages = JOB_STAGES;
   protected readonly stageLabel = JOB_STAGE;
@@ -224,6 +229,14 @@ export class JobDetailPage {
   }
 
   /* ---------- stage ---------- */
+
+  /** Technicians move a job between Scheduled, In progress and Completed, until the office bills it. */
+  protected canSet(stage: JobStage): boolean {
+    if (this.office()) return true;
+    const field: readonly JobStage[] = ['scheduled', 'in_progress', 'completed'];
+    const now = this.job()?.stage;
+    return field.includes(stage) && now !== 'invoiced' && now !== 'paid';
+  }
 
   protected async stepTo(stage: JobStage): Promise<void> {
     const j = this.job();

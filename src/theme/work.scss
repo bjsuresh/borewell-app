@@ -27,7 +27,14 @@
 
 .form-layout {
   display: grid;
+  /* One column that never grows past the screen, whatever a long label inside wants. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+
+/* Long switch labels wrap instead of widening the form. */
+.form-layout ion-toggle::part(label) {
+  white-space: normal;
 }
 
 @media (min-width: 992px) {

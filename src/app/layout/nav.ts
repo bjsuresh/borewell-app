@@ -3,6 +3,8 @@ export interface NavLink {
   url: string;
   icon: string;
   hint?: string;
+  /** Shown to technicians too. Everything else is for the owner and the office. */
+  technician?: boolean;
 }
 
 export interface NavGroup {
@@ -19,10 +21,28 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Jobs',
     links: [
-      { label: 'Jobs', url: '/jobs', icon: 'construct-outline', hint: 'Inquiry to paid, one card per job' },
-      { label: 'Schedule', url: '/schedule', icon: 'calendar-outline', hint: 'Crew calendar, reassign' },
-      { label: 'Site map', url: '/sites', icon: 'map-outline', hint: 'Every job site pinned' },
-      { label: 'Drilling log', url: '/drilling', icon: 'layers-outline', hint: 'Depth, formation, casing, yield' },
+      {
+        label: 'Jobs',
+        url: '/jobs',
+        icon: 'construct-outline',
+        hint: 'Inquiry to paid, one card per job',
+        technician: true,
+      },
+      {
+        label: 'Schedule',
+        url: '/schedule',
+        icon: 'calendar-outline',
+        hint: 'Crew calendar, reassign',
+        technician: true,
+      },
+      { label: 'Site map', url: '/sites', icon: 'map-outline', hint: 'Every job site pinned', technician: true },
+      {
+        label: 'Drilling log',
+        url: '/drilling',
+        icon: 'layers-outline',
+        hint: 'Depth, formation, casing, yield',
+        technician: true,
+      },
       { label: 'AMC', url: '/amc', icon: 'shield-checkmark-outline', hint: 'Contracts, visits, renewals' },
     ],
   },
@@ -57,7 +77,28 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Insights',
     links: [
       { label: 'Reports', url: '/reports', icon: 'bar-chart-outline', hint: 'Jobs, GST, bills, fuel, vehicles' },
-      { label: 'Settings', url: '/settings', icon: 'settings-outline', hint: 'Company, step rates, backup' },
+      {
+        label: 'Settings',
+        url: '/settings',
+        icon: 'settings-outline',
+        hint: 'Company, step rates, backup',
+        technician: true,
+      },
     ],
   },
 ];
+
+const TECHNICIAN_HINTS: Record<string, string> = {
+  '/jobs': 'The jobs given to you',
+  '/schedule': 'Your visits by day',
+  '/settings': 'Password, light or dark, sync',
+};
+
+/** The groups a person may open. */
+export function navFor(office: boolean): NavGroup[] {
+  if (office) return NAV_GROUPS;
+  return NAV_GROUPS.map((g) => ({
+    ...g,
+    links: g.links.filter((l) => l.technician).map((l) => ({ ...l, hint: TECHNICIAN_HINTS[l.url] ?? l.hint })),
+  })).filter((g) => g.links.length);
+}

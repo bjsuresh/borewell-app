@@ -1,0 +1,155 @@
+<ion-header class="bt-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/settings" text="" />
+    </ion-buttons>
+    <ion-title>Staff sign-ins</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page-wrap narrow">
+    @if (handOver(); as h) {
+    <p class="give" role="status">
+      Tell {{ h.name }} to sign in with mobile number <strong>{{ h.phone }}</strong> and password
+      <strong>{{ h.password }}</strong>. They will be asked to choose their own password. This is not shown again.
+    </p>
+    }
+
+    <section class="panel flush" aria-labelledby="list-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="list-title">Who can sign in</h2>
+          <p>Office staff work in the books. Technicians see only their own jobs, without any amounts.</p>
+        </div>
+        @if (!form()) {
+        <ion-button class="add" (click)="add()">Add sign-in</ion-button>
+        }
+      </div>
+      @if (loadError()) {
+      <div class="centre">
+        <ion-note color="danger" role="alert">{{ loadError() }}</ion-note>
+        <ion-button fill="outline" size="small" (click)="load()">Try again</ion-button>
+      </div>
+      } @else {
+      <div class="row-list">
+        @for (s of staff(); track s.id) {
+        <div class="row" [class.off]="!s.active">
+          <span class="avatar neutral" aria-hidden="true">{{ s.name.charAt(0) }}</span>
+          <span class="row-main">
+            <span class="row-title">{{ s.name }}</span>
+            <span class="row-sub">
+              {{ s.phone }} @if (s.employeeId && employeeName(s.employeeId) !== s.name) { · {{
+              employeeName(s.employeeId) || 'staff record deleted' }} } · {{ !s.active ? 'switched off' : s.lastLoginAt
+              ? 'signed in ' + ago(s.lastLoginAt) : 'never signed in' }}
+            </span>
+            @if (s.role !== 'owner') {
+            <span class="row-actions">
+              <ion-button fill="clear" size="small" (click)="edit(s)" [attr.aria-label]="'Edit ' + s.name"
+                >Edit</ion-button
+              >
+              <ion-button fill="clear" size="small" (click)="setActive(s, !s.active)">
+                {{ s.active ? 'Switch off' : 'Switch on' }}
+              </ion-button>
+              @if (!s.active) {
+              <ion-button fill="clear" size="small" color="danger" (click)="remove(s)">Remove</ion-button>
+              }
+            </span>
+            }
+          </span>
+          <span class="row-end"><span class="tag">{{ roleLabel[s.role] }}</span></span>
+        </div>
+        } @empty {
+        <div class="centre"><ion-spinner aria-label="Loading" /></div>
+        }
+      </div>
+      }
+    </section>
+
+    @if (form(); as f) {
+    <section class="panel section" aria-labelledby="form-title">
+      <div class="panel-head">
+        <h2 id="form-title">{{ f.id ? 'Edit sign-in' : 'New sign-in' }}</h2>
+      </div>
+      <form class="form-grid" (ngSubmit)="save()" aria-labelledby="form-title" autocomplete="off">
+        <ion-select
+          name="role"
+          label="Can do"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [ngModel]="f.role"
+          (ngModelChange)="set('role', $event)"
+        >
+          <ion-select-option value="technician">Technician · only their own jobs</ion-select-option>
+          <ion-select-option value="office">Office · all the books</ion-select-option>
+        </ion-select>
+        @if (f.role === 'technician') {
+        <ion-select
+          name="employee"
+          label="Staff member"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          placeholder="Choose"
+          [ngModel]="f.employeeId"
+          (ngModelChange)="pickEmployee($event)"
+        >
+          @for (e of employees(); track e.id) {
+          <ion-select-option [value]="e.id">{{ e.name }}</ion-select-option>
+          }
+        </ion-select>
+        @if (!employees().length) {
+        <p class="muted small">
+          No staff yet. <a routerLink="/payroll/staff/new">Add the person under Payroll</a> first; jobs are assigned to
+          staff.
+        </p>
+        } }
+        <ion-input
+          name="name"
+          label="Name"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="off"
+          [ngModel]="f.name"
+          (ngModelChange)="set('name', $event)"
+          required
+        />
+        <ion-input
+          name="phone"
+          type="tel"
+          inputmode="tel"
+          label="Mobile number"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="off"
+          [disabled]="!!f.id"
+          [ngModel]="f.phone"
+          (ngModelChange)="set('phone', $event)"
+          required
+        />
+        <ion-input
+          name="first"
+          [label]="f.id ? 'New password (leave empty to keep the old one)' : 'First password'"
+          helperText="They replace it when they sign in"
+          labelPlacement="stacked"
+          fill="outline"
+          autocomplete="off"
+          autocapitalize="off"
+          [ngModel]="f.password"
+          (ngModelChange)="set('password', $event)"
+        >
+          <ion-button slot="end" fill="clear" size="small" (click)="newPassword()">Suggest</ion-button>
+        </ion-input>
+        @if (error()) {
+        <ion-note color="danger" role="alert">{{ error() }}</ion-note>
+        }
+        <div class="actions">
+          <ion-button fill="clear" color="medium" (click)="form.set(null)">Cancel</ion-button>
+          <ion-button type="submit" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save sign-in' }}</ion-button>
+        </div>
+      </form>
+    </section>
+    }
+  </div>
+</ion-content>

@@ -18,7 +18,7 @@
     <!-- Hero: this month -->
     <section class="hero" aria-labelledby="hero-title">
       <p class="hero-eyebrow">{{ todayLabel }}</p>
-      <h1 id="hero-title" class="hero-title">{{ greeting }}, {{ company().owner.split(' ').at(-1) }}</h1>
+      <h1 id="hero-title" class="hero-title">{{ greeting }}, {{ greetName() }}</h1>
       <p class="hero-sub">{{ company().name }} · {{ monthName }} so far</p>
 
       <div class="hero-stats">

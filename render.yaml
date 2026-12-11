@@ -1,0 +1,71 @@
+# BoreTrack on Render: the API and the web app, both on the free plan.
+# The database is a free PostgreSQL on Neon; Render asks for its connection string
+# (DATABASE_URL) when the Blueprint is created. Steps are in README.md.
+services:
+  - type: web
+    name: boretrack-api
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    # Brings the database up to date, then starts.
+    startCommand: node src/main.ts
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - server/**
+      ignoredPaths:
+        - server/test/**
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://boretrack.onrender.com
+      # Needed to create a company, so strangers can't fill the database.
+      # Read it under boretrack-api → Environment. Delete it to let anyone sign up.
+      - key: SIGNUP_CODE
+        generateValue: true
+
+  - type: web
+    name: boretrack
+    runtime: static
+    buildCommand: npm ci && npx ng build --define "API_BASE_URL='$API_URL'"
+    staticPublishPath: www
+    buildFilter:
+      ignoredPaths:
+        - server/**
+        - android/**
+        - e2e/**
+        - e2e-cloud/**
+        - README.md
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: API_URL
+        value: https://boretrack-api.onrender.com
+    routes:
+      # Deep links such as /jobs open the app.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: >-
+          default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+          img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com;
+          font-src 'self' data:;
+          connect-src 'self' data: https://boretrack-api.onrender.com https://*.tile.openstreetmap.org https://server.arcgisonline.com;
+          object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: geolocation=(self), camera=(), microphone=()

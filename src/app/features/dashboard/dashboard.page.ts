@@ -33,6 +33,7 @@ import {
 import { DbService } from '../../core/data/db.service';
 import { JOB_STAGES } from '../../core/models';
 import { AmcService } from '../../core/services/amc.service';
+import { AuthService } from '../../core/services/auth.service';
 import { BillService } from '../../core/services/bill.service';
 import { BillingService } from '../../core/services/billing.service';
 import { ACTIVE_STAGES, JobService } from '../../core/services/job.service';
@@ -82,6 +83,7 @@ import { LookupPipe } from '../../shared/pipes/lookup.pipe';
   styleUrl: './dashboard.page.scss',
 })
 export class DashboardPage {
+  private readonly auth = inject(AuthService);
   private readonly db = inject(DbService);
   protected readonly billsSvc = inject(BillService);
   protected readonly ledger = inject(LedgerService);
@@ -122,6 +124,13 @@ export class DashboardPage {
   protected readonly statusTone = BILL_STATUS_TONE;
   protected readonly vehicleStatus = VEHICLE_STATUS;
   protected readonly company = computed(() => this.db.settings().company);
+  /** With a server, the first name of the person signed in; otherwise the owner named in Settings. */
+  protected readonly greetName = computed(() => {
+    const words = (this.auth.user()?.name ?? '').split(' ');
+    // "K. Ravi" is Ravi: skip initials.
+    if (this.auth.isCloud) return words.find((w) => w.replace('.', '').length > 1) ?? words[0];
+    return this.company().owner.split(' ').at(-1);
+  });
 
   protected readonly greeting = (() => {
     const h = new Date().getHours();

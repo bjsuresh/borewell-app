@@ -114,3 +114,43 @@
   color: var(--bt-text-3);
   text-align: center;
 }
+
+.hint.start {
+  text-align: start;
+  line-height: 1.5;
+}
+
+.link {
+  justify-self: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ion-color-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.other {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bt-border);
+}
+
+.code {
+  margin: 0;
+  padding: 18px 8px;
+  border: 1px dashed var(--bt-text-3);
+  border-radius: 14px;
+  background: var(--bt-surface-2);
+  font-size: clamp(17px, 5.4vw, 22px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-align: center;
+  user-select: all;
+}

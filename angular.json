@@ -47,7 +47,10 @@
             ],
             "allowedCommonJsDependencies": ["leaflet"],
             "scripts": [],
-            "browser": "src/main.ts"
+            "browser": "src/main.ts",
+            "define": {
+              "API_BASE_URL": "''"
+            }
           },
           "configurations": {
             "production": {
@@ -70,6 +73,14 @@
                 }
               ],
               "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              },
               "serviceWorker": "ngsw-config.json"
             },
             "development": {
@@ -110,9 +121,7 @@
           "options": {
             "buildTarget": "::development",
             "runnerConfig": "vitest.config.mts",
-            "setupFiles": [
-              "src/test-setup.ts"
-            ],
+            "setupFiles": ["src/test-setup.ts"],
             "tsConfig": "tsconfig.spec.json"
           }
         },
@@ -123,6 +132,8 @@
               "src/**/*.ts",
               "src/**/*.html",
               "e2e/**/*.ts",
+              "e2e-cloud/**/*.ts",
+              "server/**/*.ts",
               "playwright.config.ts"
             ]
           }
@@ -131,9 +142,7 @@
     }
   },
   "cli": {
-    "schematicCollections": [
-      "@ionic/angular-toolkit"
-    ],
+    "schematicCollections": ["@ionic/angular-toolkit"],
     "analytics": false
   },
   "schematics": {

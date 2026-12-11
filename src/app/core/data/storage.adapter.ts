@@ -1,12 +1,11 @@
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, signal } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
 
 /**
- * Where collections are persisted. The app ships with on-device storage so it works
- * offline from day one. To move to a server, provide another implementation of this
- * interface (e.g. one that reads at start-up and syncs writes to `environment.apiBaseUrl`)
- * in `app.config.ts`; no feature code needs to change.
+ * Where collections are kept on this device. Reads and writes are always local, so the
+ * app works without a signal; when it is connected to a server, `core/cloud/sync.service.ts`
+ * carries changes up and down in the background. Feature code does not need to know.
  */
 export interface StorageAdapter {
   read<T>(key: string): T | null;
@@ -14,6 +13,9 @@ export interface StorageAdapter {
   remove(key: string): void;
   keys(): string[];
 }
+
+/** True once the browser refused to save because its space for this app is used up. */
+export const storageFull = signal(false);
 
 export const STORAGE_ADAPTER = new InjectionToken<StorageAdapter>('STORAGE_ADAPTER');
 
@@ -31,7 +33,13 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
 
   write<T>(key: string, value: T): void {
-    localStorage.setItem(this.prefix + key, JSON.stringify(value));
+    try {
+      localStorage.setItem(this.prefix + key, JSON.stringify(value));
+    } catch (err) {
+      // Keep working from memory instead of failing in the middle of saving a bill.
+      if (!(err instanceof DOMException)) throw err;
+      storageFull.set(true);
+    }
   }
 
   remove(key: string): void {

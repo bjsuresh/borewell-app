@@ -1,6 +1,6 @@
 {
   "name": "borewell-app",
-  "version": "0.0.1",
+  "version": "2.0.0",
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/",
   "scripts": {
@@ -16,7 +16,9 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "ng test --no-watch",
     "test:unit:watch": "ng test --watch",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:cloud": "playwright test -c playwright.cloud.config.ts",
+    "test:server": "npm --prefix server test"
   },
   "private": true,
   "dependencies": {
@@ -58,5 +60,5 @@
     "vitest": "^5.1.0"
   },
   "prettier": "@ionic/prettier-config",
-  "description": "An Ionic project"
+  "description": "BoreTrack: borewell business manager"
 }

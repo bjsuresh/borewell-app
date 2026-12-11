@@ -28,6 +28,7 @@ import {
 
 import { DbService } from '../../core/data/db.service';
 import { type Job, JOB_STAGES, type JobPriority, type JobStage, type ServiceType } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
 import { boreDepth, boreYield, JobService, PIPELINE_STAGES } from '../../core/services/job.service';
 import { UiService } from '../../core/services/ui.service';
 import { downloadCsv, today } from '../../core/utils';
@@ -116,6 +117,7 @@ export class JobListPage {
 
   private readonly db = inject(DbService);
   protected readonly svc = inject(JobService);
+  protected readonly office = inject(AuthService).isOffice;
   private readonly ui = inject(UiService);
   private readonly router = inject(Router);
 
@@ -131,8 +133,13 @@ export class JobListPage {
   protected readonly priorities = entries(JOB_PRIORITY);
   protected readonly nextStage = nextStage;
 
+  /** A technician has a handful of jobs in two or three stages, which reads better as a list. */
   protected readonly viewMode = linkedSignal<View>(() =>
-    this.view() === 'list' || (this.view() !== 'board' && this.isStage(this.stage())) ? 'list' : 'board',
+    (this.view() !== 'board' && !this.office()) ||
+    this.view() === 'list' ||
+    (this.view() !== 'board' && this.isStage(this.stage()))
+      ? 'list'
+      : 'board',
   );
   protected readonly stageFilter = linkedSignal<JobStage | 'all'>(() =>
     this.isStage(this.stage()) ? (this.stage() as JobStage) : 'all',

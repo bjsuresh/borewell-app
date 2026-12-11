@@ -1,6 +1,6 @@
 import type { Routes } from '@angular/router';
 
-import { authGuard } from './core/guards/auth.guard';
+import { authGuard, officeGuard } from './core/guards/auth.guard';
 import { ShellComponent } from './layout/shell.component';
 
 /**
@@ -18,6 +18,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
+        canActivate: [officeGuard],
         loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
       },
       { path: 'jobs', loadChildren: () => import('./features/jobs/jobs.routes') },
@@ -30,17 +31,29 @@ export const routes: Routes = [
         loadComponent: () => import('./features/schedule/schedule.page').then((m) => m.SchedulePage),
       },
       { path: 'sites', loadComponent: () => import('./features/sites/site-map.page').then((m) => m.SiteMapPage) },
-      { path: 'amc', loadChildren: () => import('./features/amc/amc.routes') },
-      { path: 'billing', loadChildren: () => import('./features/billing/billing.routes') },
-      { path: 'bills', loadChildren: () => import('./features/bills/bills.routes') },
-      { path: 'fuel', loadChildren: () => import('./features/fuel/fuel.routes') },
-      { path: 'accounts', loadChildren: () => import('./features/accounts/accounts.routes') },
-      { path: 'people', loadChildren: () => import('./features/people/people.routes') },
-      { path: 'vehicles', loadChildren: () => import('./features/vehicles/vehicles.routes') },
-      { path: 'inventory', loadChildren: () => import('./features/inventory/inventory.routes') },
-      { path: 'orders', loadChildren: () => import('./features/orders/orders.routes') },
-      { path: 'payroll', loadChildren: () => import('./features/payroll/payroll.routes') },
-      { path: 'reports', loadChildren: () => import('./features/reports/reports.routes') },
+      { path: 'amc', canActivate: [officeGuard], loadChildren: () => import('./features/amc/amc.routes') },
+      { path: 'billing', canActivate: [officeGuard], loadChildren: () => import('./features/billing/billing.routes') },
+      { path: 'bills', canActivate: [officeGuard], loadChildren: () => import('./features/bills/bills.routes') },
+      { path: 'fuel', canActivate: [officeGuard], loadChildren: () => import('./features/fuel/fuel.routes') },
+      {
+        path: 'accounts',
+        canActivate: [officeGuard],
+        loadChildren: () => import('./features/accounts/accounts.routes'),
+      },
+      { path: 'people', canActivate: [officeGuard], loadChildren: () => import('./features/people/people.routes') },
+      {
+        path: 'vehicles',
+        canActivate: [officeGuard],
+        loadChildren: () => import('./features/vehicles/vehicles.routes'),
+      },
+      {
+        path: 'inventory',
+        canActivate: [officeGuard],
+        loadChildren: () => import('./features/inventory/inventory.routes'),
+      },
+      { path: 'orders', canActivate: [officeGuard], loadChildren: () => import('./features/orders/orders.routes') },
+      { path: 'payroll', canActivate: [officeGuard], loadChildren: () => import('./features/payroll/payroll.routes') },
+      { path: 'reports', canActivate: [officeGuard], loadChildren: () => import('./features/reports/reports.routes') },
       { path: 'settings', loadChildren: () => import('./features/settings/settings.routes') },
       { path: 'more', loadComponent: () => import('./features/more/more.page').then((m) => m.MorePage) },
     ],

@@ -116,7 +116,8 @@
             </div>
             } @else if (!company().upiId) {
             <p class="hint no-print">
-              Add your UPI ID in <a routerLink="/settings">Settings → Company</a> to print a pay QR on invoices.
+              Add your UPI ID in <a routerLink="/settings" fragment="set-gst">Settings → GST &amp; invoices</a> to print
+              a pay QR on invoices.
             </p>
             } } @if (company().bankAccount) {
             <p>

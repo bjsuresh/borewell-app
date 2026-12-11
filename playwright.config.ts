@@ -11,6 +11,8 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'on-first-retry',
+    // PW_CHANNEL=chrome uses the installed Chrome instead of Playwright's own browser.
+    channel: process.env.PW_CHANNEL,
   },
   projects: [
     {

@@ -51,6 +51,8 @@ export interface JobEvent {
   at: string;
   kind: JobEventKind;
   text: string;
+  /** Who did it; filled in when the company works on a server. */
+  by?: string;
   stage?: JobStage;
   lat?: number;
   lng?: number;

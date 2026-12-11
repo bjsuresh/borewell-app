@@ -25,7 +25,8 @@
         </div>
       </div>
 
-      <form class="form-grid" (ngSubmit)="submit()" aria-labelledby="signin-title">
+      @switch (step()) { @case ('pin') {
+      <form class="form-grid" (ngSubmit)="submitPin()" aria-labelledby="signin-title">
         <h2 id="signin-title" class="title">Sign in to {{ company.name }}</h2>
 
         <ion-input
@@ -61,6 +62,219 @@
           Demo PIN is <strong>{{ demoPin }}</strong>. Change it in Settings after signing in.
         </p>
       </form>
+      } @case ('signin') {
+      <form class="form-grid" (ngSubmit)="signIn()" aria-labelledby="signin-title">
+        <h2 id="signin-title" class="title">Sign in</h2>
+        <ion-input
+          name="phone"
+          label="Mobile number"
+          labelPlacement="stacked"
+          fill="outline"
+          type="tel"
+          [(ngModel)]="phone"
+          [disabled]="busy()"
+          inputmode="tel"
+          autocomplete="username"
+          placeholder="98490 12345"
+          required
+        />
+        <ion-input
+          name="password"
+          label="Password"
+          labelPlacement="stacked"
+          fill="outline"
+          type="password"
+          [(ngModel)]="password"
+          [disabled]="busy()"
+          autocomplete="current-password"
+          required
+        >
+          <ion-input-password-toggle slot="end" />
+        </ion-input>
+        <ng-container [ngTemplateOutlet]="outcome" />
+        <ion-button type="submit" expand="block" size="large" [disabled]="busy()">
+          @if (busy()) { <ion-spinner name="crescent" aria-label="Please wait" /> } @else { Sign in }
+        </ion-button>
+        <button type="button" class="link" (click)="go('recover')">Forgot your password?</button>
+      </form>
+      <div class="other">
+        <ion-button expand="block" fill="outline" (click)="go('signup')">Create a company account</ion-button>
+        <ion-button expand="block" fill="clear" (click)="startDemo()">Look around with sample data</ion-button>
+      </div>
+      } @case ('signup') {
+      <form class="form-grid" (ngSubmit)="signUp()" aria-labelledby="signup-title">
+        <h2 id="signup-title" class="title">Create a company account</h2>
+        <p class="hint start">For the owner. You can add sign-ins for the office and technicians afterwards.</p>
+        <ion-input
+          name="company"
+          label="Business name"
+          labelPlacement="stacked"
+          fill="outline"
+          type="text"
+          [(ngModel)]="companyName"
+          [disabled]="busy()"
+          autocomplete="organization"
+          placeholder="Sri Sai Borewells"
+          required
+        />
+        <ion-input
+          name="name"
+          label="Your name"
+          labelPlacement="stacked"
+          fill="outline"
+          type="text"
+          [(ngModel)]="name"
+          [disabled]="busy()"
+          autocomplete="name"
+          required
+        />
+        <ion-input
+          name="phone"
+          label="Mobile number"
+          labelPlacement="stacked"
+          fill="outline"
+          type="tel"
+          [(ngModel)]="phone"
+          [disabled]="busy()"
+          inputmode="tel"
+          autocomplete="username"
+          placeholder="98490 12345"
+          required
+        />
+        <ion-input
+          name="newPassword"
+          label="Password"
+          labelPlacement="stacked"
+          fill="outline"
+          type="password"
+          [(ngModel)]="password"
+          [disabled]="busy()"
+          autocomplete="new-password"
+          minlength="8"
+          helperText="At least 8 characters"
+          required
+        >
+          <ion-input-password-toggle slot="end" />
+        </ion-input>
+        @if (codeNeeded()) {
+        <ion-input
+          name="signupCode"
+          label="Sign-up code"
+          labelPlacement="stacked"
+          fill="outline"
+          type="text"
+          [(ngModel)]="signupCode"
+          [disabled]="busy()"
+          autocomplete="off"
+          helperText="From whoever runs this server"
+          required
+        />
+        }
+        <ng-container [ngTemplateOutlet]="outcome" />
+        <ion-button type="submit" expand="block" size="large" [disabled]="busy()">
+          @if (busy()) { <ion-spinner name="crescent" aria-label="Please wait" /> } @else { Create account }
+        </ion-button>
+        <button type="button" class="link" (click)="go('signin')">I already have an account</button>
+      </form>
+      } @case ('recover') {
+      <form class="form-grid" (ngSubmit)="recover()" aria-labelledby="recover-title">
+        <h2 id="recover-title" class="title">Reset your password</h2>
+        <p class="hint start">
+          Office staff and technicians: ask the owner to set a new password for you. Owners: use the recovery code you
+          were given when you signed up.
+        </p>
+        <ion-input
+          name="phone"
+          label="Mobile number"
+          labelPlacement="stacked"
+          fill="outline"
+          type="tel"
+          [(ngModel)]="phone"
+          [disabled]="busy()"
+          inputmode="tel"
+          autocomplete="username"
+          placeholder="98490 12345"
+          required
+        />
+        <ion-input
+          name="code"
+          label="Recovery code"
+          labelPlacement="stacked"
+          fill="outline"
+          type="text"
+          [(ngModel)]="code"
+          [disabled]="busy()"
+          autocomplete="off"
+          autocapitalize="characters"
+          placeholder="XXXX-XXXX-XXXX-XXXX"
+          required
+        />
+        <ion-input
+          name="newPassword"
+          label="New password"
+          labelPlacement="stacked"
+          fill="outline"
+          type="password"
+          [(ngModel)]="newPassword"
+          [disabled]="busy()"
+          autocomplete="new-password"
+          minlength="8"
+          helperText="At least 8 characters"
+          required
+        >
+          <ion-input-password-toggle slot="end" />
+        </ion-input>
+        <ng-container [ngTemplateOutlet]="outcome" />
+        <ion-button type="submit" expand="block" size="large" [disabled]="busy()">
+          @if (busy()) { <ion-spinner name="crescent" aria-label="Please wait" /> } @else { Set new password }
+        </ion-button>
+        <button type="button" class="link" (click)="go('signin')">Back to sign in</button>
+      </form>
+      } @case ('change') {
+      <form class="form-grid" (ngSubmit)="changePassword()" aria-labelledby="change-title">
+        <h2 id="change-title" class="title">Choose your own password</h2>
+        <p class="hint start">The owner set the first one. Replace it with one only you know.</p>
+        <ion-input
+          name="newPassword"
+          label="New password"
+          labelPlacement="stacked"
+          fill="outline"
+          type="password"
+          [(ngModel)]="newPassword"
+          [disabled]="busy()"
+          autocomplete="new-password"
+          minlength="8"
+          helperText="At least 8 characters"
+          required
+        >
+          <ion-input-password-toggle slot="end" />
+        </ion-input>
+        <ng-container [ngTemplateOutlet]="outcome" />
+        <ion-button type="submit" expand="block" size="large" [disabled]="busy()">
+          @if (busy()) { <ion-spinner name="crescent" aria-label="Please wait" /> } @else { Save and continue }
+        </ion-button>
+      </form>
+      } @case ('code') {
+      <div class="form-grid" aria-labelledby="code-title" role="group">
+        <h2 id="code-title" class="title">Write down your recovery code</h2>
+        <p class="hint start">
+          It is the only way back in if you forget your password. It is shown once and works once.
+        </p>
+        <p class="code">{{ recoveryCode() }}</p>
+        <ion-button expand="block" fill="outline" (click)="copyCode()">Copy</ion-button>
+        <ion-button expand="block" size="large" (click)="finish()">I have saved it</ion-button>
+      </div>
+      } }
     </section>
   </main>
 </ion-content>
+
+<ng-template #outcome>
+  <div aria-live="polite">
+    @if (error()) {
+    <ion-note color="danger">{{ error() }}</ion-note>
+    } @else if (slow()) {
+    <ion-note>The server was asleep and is starting. This can take about a minute.</ion-note>
+    }
+  </div>
+</ng-template>

@@ -28,21 +28,25 @@ import {
   cloudUploadOutline,
   flaskOutline,
   logOutOutline,
+  phonePortraitOutline,
   trashOutline,
   walletOutline,
 } from 'ionicons/icons';
 
 import { environment } from '../../../environments/environment';
+import { ApiService } from '../../core/cloud/api.service';
+import { SyncService } from '../../core/cloud/sync.service';
+import { readVersion1Data } from '../../core/cloud/workspace';
 import { DbService } from '../../core/data/db.service';
 import type { AppSettings, ChargeLine, CompanyProfile, DocKind, StepSlab, ThemePref } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { UiService } from '../../core/services/ui.service';
 import { fyShort, stepRateBreakdown, today } from '../../core/utils';
-import { GST_RATES } from '../../shared/labels';
+import { signOut } from '../../layout/sign-out';
+import { GST_RATES, ROLE } from '../../shared/labels';
 import { InrPipe } from '../../shared/pipes/inr.pipe';
-
-/** Shown under About. Bump with releases. */
+import { ago } from '../jobs/jobs.ui';
 
 interface Billing {
   billPrefix: string;
@@ -96,6 +100,15 @@ export class SettingsPage {
   private readonly themeSvc = inject(ThemeService);
   private readonly ui = inject(UiService);
   private readonly router = inject(Router);
+  private readonly api = inject(ApiService);
+  protected readonly sync = inject(SyncService);
+
+  protected readonly isCloud = this.auth.isCloud;
+  protected readonly isDemo = this.auth.isDemo;
+  protected readonly isOwner = this.auth.isOwner;
+  protected readonly isOffice = this.auth.isOffice;
+  protected readonly roleLabel = computed(() => ROLE[this.auth.role()]);
+  protected readonly ago = ago;
 
   protected readonly appName = environment.appName;
   protected readonly tagline = environment.tagline;
@@ -103,17 +116,23 @@ export class SettingsPage {
   protected readonly theme = computed(() => this.db.settings().theme);
   protected readonly user = this.auth.user;
 
-  protected readonly sections = [
-    { id: 'set-company', label: 'Company' },
-    { id: 'set-billing', label: 'Billing' },
-    { id: 'set-gst', label: 'GST & invoices' },
-    { id: 'set-rates', label: 'Step rates' },
-    { id: 'set-presets', label: 'Presets' },
-    { id: 'set-categories', label: 'Categories' },
-    { id: 'set-look', label: 'Appearance' },
-    { id: 'set-security', label: 'Security' },
-    { id: 'set-data', label: 'Backup & data' },
-  ];
+  protected readonly sections = computed(() => {
+    const owner = this.isOwner();
+    const office = this.isOffice();
+    return [
+      { id: 'set-company', label: 'Company', show: owner },
+      { id: 'set-gst', label: 'GST & invoices', show: owner },
+      { id: 'set-billing', label: 'Billing', show: office },
+      { id: 'set-rates', label: 'Step rates', show: office },
+      { id: 'set-presets', label: 'Presets', show: office },
+      { id: 'set-categories', label: 'Categories', show: office },
+      { id: 'set-look', label: 'Appearance', show: true },
+      { id: 'set-security', label: 'Security', show: !this.isDemo },
+      { id: 'set-staff', label: 'Staff sign-ins', show: this.isCloud && owner },
+      { id: 'set-sync', label: 'Sync', show: this.isCloud },
+      { id: 'set-data', label: 'Backup & data', show: office },
+    ].filter((s) => s.show);
+  });
 
   /* Local editable copies; each section saves its own slice of settings. */
   protected company!: CompanyProfile;
@@ -135,6 +154,11 @@ export class SettingsPage {
   protected newExpense = '';
   protected previewDepth: number | null = 500;
   protected pin = { current: '', next: '', confirm: '' };
+  protected password = { current: '', next: '', confirm: '' };
+  protected readonly busy = signal(false);
+  /** Records left on this device by version 1, offered to the owner of a company on the server. */
+  private readonly version1 = this.isCloud ? readVersion1Data() : null;
+  protected readonly version1Bills = this.version1 ? (this.version1['bills'] as unknown[]).length : null;
   protected readonly slabError = signal('');
 
   constructor() {
@@ -146,6 +170,7 @@ export class SettingsPage {
       cloudUploadOutline,
       flaskOutline,
       logOutOutline,
+      phonePortraitOutline,
       trashOutline,
       walletOutline,
     });
@@ -392,9 +417,51 @@ export class SettingsPage {
     await this.ui.toast('PIN changed');
   }
 
-  protected async signOut(): Promise<void> {
-    this.auth.logout();
-    await this.router.navigateByUrl('/login', { replaceUrl: true });
+  protected signOut(): Promise<void> {
+    return signOut(this.auth, this.sync, this.ui, this.router);
+  }
+
+  protected async changePassword(): Promise<void> {
+    const { current, next, confirm } = this.password;
+    if (!current) return this.ui.toast('Enter your current password', 'danger');
+    if (next !== confirm) return this.ui.toast('The two new passwords don’t match', 'danger');
+    this.busy.set(true);
+    try {
+      await this.api.changePassword(current, next);
+      this.password = { current: '', next: '', confirm: '' };
+      await this.ui.toast('Password changed. Your other devices are signed out.');
+    } catch (err) {
+      await this.ui.toast((err as Error).message, 'danger', 4000);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async newRecoveryCode(): Promise<void> {
+    const password = await this.ui.askPassword({
+      header: 'New recovery code',
+      message: 'The old code stops working. Enter your password to go on.',
+      okText: 'Make a new code',
+    });
+    if (!password) return;
+    try {
+      const code = await this.api.newRecoveryCode(password);
+      await this.ui.notice({
+        header: code,
+        message:
+          'Write this down and keep it somewhere safe. It is shown once, and is the only way back in if you forget your password.',
+        okText: 'I have saved it',
+      });
+    } catch (err) {
+      await this.ui.toast((err as Error).message, 'danger', 4000);
+    }
+  }
+
+  protected syncNow(): void {
+    this.sync
+      .now()
+      .then(() => this.ui.toast('Up to date'))
+      .catch((err: Error) => this.ui.toast(err.message, 'danger', 4000));
   }
 
   /* ---------- Backup & data ---------- */
@@ -428,7 +495,9 @@ export class SettingsPage {
     }
     const ok = await this.ui.confirm({
       header: 'Restore this backup?',
-      message: `Everything on this device will be replaced with “${file.name}” (${(rec['bills'] as unknown[]).length} bills). Download a backup first if you may need today’s data.`,
+      message: `${
+        this.isCloud ? 'All records of the company, on every device,' : 'Everything on this device'
+      } will be replaced with “${file.name}” (${(rec['bills'] as unknown[]).length} bills). Download a backup first if you may need today’s data.`,
       okText: 'Restore',
       destructive: true,
     });
@@ -436,6 +505,20 @@ export class SettingsPage {
     this.db.importAll(rec);
     this.load();
     await this.ui.toast('Backup restored');
+  }
+
+  protected async importVersion1(): Promise<void> {
+    if (!this.version1) return;
+    const ok = await this.ui.confirm({
+      header: 'Bring in version 1 data?',
+      message: `The company’s records on the server are replaced with what this device kept before the update (${this.version1Bills} bills). If version 1 only held sample data, don’t do this.`,
+      okText: 'Bring it in',
+      destructive: true,
+    });
+    if (!ok) return;
+    this.db.importAll(this.version1);
+    this.load();
+    await this.ui.toast('Version 1 data added. It is now going up to the server.', 'success', 4000);
   }
 
   protected async loadDemo(): Promise<void> {
@@ -455,8 +538,9 @@ export class SettingsPage {
   protected async eraseAll(): Promise<void> {
     const ok = await this.ui.confirm({
       header: 'Erase all data?',
-      message:
-        'Every bill, payment, diesel entry, stock record, order and staff record on this device is deleted. Company details and step rates are kept. This cannot be undone.',
+      message: `Every job, bill, invoice, payment, diesel entry, stock record, order and staff record ${
+        this.isCloud ? 'of the company, on every device,' : 'on this device'
+      } is deleted. Company details and step rates are kept. This cannot be undone.`,
       okText: 'Erase everything',
       destructive: true,
     });

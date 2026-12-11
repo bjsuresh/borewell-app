@@ -1,3 +1,4 @@
+import type { Role } from '../core/cloud/workspace';
 import type {
   AccountKind,
   AmcFrequency,
@@ -56,6 +57,13 @@ export const EMPLOYEE_ROLE: Record<EmployeeRole, string> = {
   technician: 'Technician',
   supervisor: 'Supervisor',
   office: 'Office',
+};
+
+/** What a sign-in may do. */
+export const ROLE: Record<Role, string> = {
+  owner: 'Owner',
+  office: 'Office',
+  technician: 'Technician',
 };
 
 export const ITEM_CATEGORY: Record<ItemCategory, string> = {

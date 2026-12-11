@@ -1,8 +1,8 @@
 export const environment = {
   production: true,
   appName: 'BoreTrack',
-  version: '1.0.0',
+  version: '2.0.0',
   tagline: 'Borewell business manager',
   storagePrefix: 'boretrack.',
-  apiBaseUrl: '',
+  apiBaseUrl: API_BASE_URL,
 };

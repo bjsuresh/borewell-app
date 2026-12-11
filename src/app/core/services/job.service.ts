@@ -14,6 +14,8 @@ import {
 } from '../models';
 import { distanceKm, hasPin, type LatLng, today, withVisit } from '../utils';
 
+import { AuthService } from './auth.service';
+
 /** What the job form submits; the service fills the number, stage and timeline. */
 export type JobDraft = Omit<NewEntity<Job>, 'jobNo' | 'stage' | 'history' | 'drilling'> & { stage?: JobStage };
 
@@ -42,6 +44,7 @@ export const boreYield = (j: Pick<Job, 'drilling'>): number => j.drilling.reduce
 @Injectable({ providedIn: 'root' })
 export class JobService {
   private readonly db = inject(DbService);
+  private readonly auth = inject(AuthService);
 
   /** Newest first. */
   readonly jobs = computed(() =>
@@ -235,7 +238,8 @@ export class JobService {
   }
 
   private event(kind: JobEvent['kind'], text: string): JobEvent {
-    return { at: new Date().toISOString(), kind, text };
+    const by = this.auth.isCloud ? this.auth.user()?.name : undefined;
+    return { at: new Date().toISOString(), kind, text, ...(by ? { by } : {}) };
   }
 
   private staffName(id: ID): string {
